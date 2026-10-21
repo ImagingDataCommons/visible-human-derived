@@ -62,13 +62,22 @@ IDC `nlm_visible_human_project`, modality XC:
 
 ### D. DICOM
 
-1. Secondary Capture, one instance per slice: Grayscale SC for the gray stack (8 bit) and RGB SC for the colour
-   volume, as two series. Single-frame, because the multi-frame SC IODs have no per-frame position.
-   Neither SC IOD carries geometry, so each instance adds FrameOfReferenceUID, ImagePositionPatient,
-   ImageOrientationPatient, PixelSpacing and SliceThickness (a standard extended SOP class). Both series and
-   the SEG share one **new** Frame of Reference, which nothing else in IDC uses. Each slice links back to its
-   source XC instance (Source Image Sequence). Before converting everything, check that the series load as a volume in Slicer, that dcmqi accepts them as SEG references,
-   and how the IDC viewer shows them.
+1. Secondary Capture, as two series: the gray stack (8 bit) and the colour volume. The current edition
+   (PS3.3 2026d, A.8) gives both forms geometry in the standard IOD:
+   * **Multi-frame**, one instance per volume. The Grayscale Byte SC (`1.2.840.10008.5.1.4.1.1.7.2`) and
+     True Color SC (`…7.4`) IODs include Multi-frame Functional Groups (U). The functional group macros
+     allowed (A.8.3.5, A.8.5.5) are Pixel Measures, Plane Position (Patient) and Plane Orientation (Patient),
+     each required if any of the others is present. The Frame of Reference module is required when they are present.
+   * **Single-frame**, one instance per slice: SC Image (`…7`) includes the Image Plane module (U). The
+     Frame of Reference module is required if ImagePositionPatient or ImageOrientationPatient is present.
+
+   Preferred: multi-frame, if Slicer, dcmqi/highdicom and the IDC viewer read the per-frame positions
+   correctly; test on a small volume first. The fallback is single-frame. Uncompressed pixel data in one
+   instance is limited to 2^32 − 2 bytes, so the VHP-M RGB volume (about 4.5 GB) needs an encapsulated transfer
+   syntax, or a split into several instances. Both series and the SEG share one **new** Frame of
+   Reference, which nothing else in IDC uses. Each frame or slice links back to its source XC instance (Source Image Sequence).
+   No legacy converted enhanced IOD exists for SC or XC; PS3.4 2026d defines them only for CT (and CT For
+   Processing), MR and PET.
 2. SEG with dcmqi, referencing the grayscale (or RGB) series; review it with the `dicom-seg-review` skill.
 
 ### E. Then back to the cryosection ↔ CT relation
@@ -78,7 +87,7 @@ knee and ankle for Slicer). Then choose the transform and regenerate `19`–`21`
 
 ## Decisions (2026-10-21)
 
-* DICOM objects: Secondary Capture with geometry added (D.1).
+* DICOM objects: Secondary Capture with geometry, multi-frame preferred if tools support it (D.1).
 * Frame of Reference: a new one for the cryosection stacks and their SEG.
 * RGB grid: the DU grayscale grid.
 
