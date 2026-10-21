@@ -205,3 +205,107 @@ Caveats for DICOM conversion:
 .venv/bin/python -I scripts/12_seg_to_idc_grid.py work/series work/out work/bones data/ct_headers.pkl
 .venv/bin/python -I scripts/13_qc_bones_idc.py work/bones work/out work/hf_image reports
 ```
+
+# Elbows are outside the reconstruction FOV
+
+The BoneHub README notes that the elbow region is incomplete. This comes from the IDC DICOM itself,
+and it is an in-plane cut, not missing slices. In the head-first series the arms lie beside the
+trunk, wider than the 480 mm reconstruction circle, so arm tissue runs into the circle's edge
+(`reports/elbow_fov.png`). Slices where this happens, with ≥ 16 tissue rows in image column 1 or 510:
+
+| Series | Patient right | Patient left | Elbow level from the labels (humerus end → radius/ulna start) |
+|---|---|---|---|
+| VHP-M frozen HFS (…32.4) | SL 1310–1700 | SL 1301–1705 | SL 1567–1574 → 1614–1646 |
+| VHP-F HFS (…370.2) | SL 1335–1655 | SL 1337–1601 | SL 1526–1534 → 1507–1598 |
+
+No other series of either subject has a wider FOV at these levels. The VHP-M fresh-cadaver series
+is reconstructed at ≤ 460 mm. The four single VHP-M images of 1993-11-11 (FOV 849–999 mm) look
+like localizers.
+
+Viewer (IDC v25): VHP-M at SliceLocation 1591 (InstanceNumber 592),
+https://viewer.imaging.datacommons.cancer.gov/v3/viewer/?StudyInstanceUIDs=1.3.6.1.4.1.5962.1.2.32.1672334394.26545&initialSeriesInstanceUID=1.3.6.1.4.1.5962.1.3.32.4.1672334394.26545 ;
+VHP-F at SliceLocation 1531 (InstanceNumber 535),
+https://viewer.imaging.datacommons.cancer.gov/v3/viewer/?StudyInstanceUIDs=1.3.6.1.4.1.5962.1.2.370.1672334394.26545&initialSeriesInstanceUID=1.3.6.1.4.1.5962.1.3.370.2.1672334394.26545
+
+# University of Denver musculoskeletal labels (work in progress)
+
+Andreassen et al. 2023, *Sci Data* 10:12, https://doi.org/10.1038/s41597-022-01905-2; data
+https://doi.org/10.56902/COB.vh.2022.0 (https://digitalcommons.du.edu/visiblehuman/), CC BY 4.0.
+They cover the lower limbs and pelvis of both subjects: 28 bones, 76 muscles, 16 cartilages, 8 ligaments
+and 2 fat compartments per subject (left and right counted separately). They were drawn in ScanIP
+**on the cryosection images**; the CT, aligned to them, was used as an aid.
+
+## What the DU packages contain
+
+`scripts/14_du_fetch.py` downloads only the zip members used, with HTTP range requests made from a
+visible Chrome window. The site's Cloudflare check blocks curl, and the server rate-limits requests (HTTP 429).
+With `--scan` it also downloads the aligned cryosection volume the labels were drawn on.
+
+| | Cryosection volume (`*_Scan.nrrd`) | Spacing | Labels |
+|---|---|---|---|
+| VHP-F | 666 × 434 × 3533, uint8, one channel | 0.666 × 0.666 × 0.333 mm | Left / Right / Both `.seg.nrrd` on the same lattice, at integer offsets |
+| VHP-M | 1360 × 843 × 1309, uint8, one channel | 0.333 × 0.333 × 1 mm | Left / Right / Both / Full `.seg.nrrd`, same lattice |
+
+The labels overlay the cryosection volume directly (same lattice). The DU "Aligned CT-DICOM" is the
+BoneHub `CT/Image` volume voxel for voxel (checked on the first and last slice). The DU packages give
+the CT and the labels origins that do not overlap, and no transform between them.
+
+## Merged and coded labels (on the cryosection lattice)
+
+`scripts/16_du_merge.py` merges the per-side files into one layered `<SUBJ>_msk_native.seg.nrrd`.
+It uses the same greedy layering as `05_merge_bone_segs.py` and adds Slicer terminology tags.
+`scripts/17_du_verify_merge.py` checks that every source segment is reproduced exactly.
+
+| | Structures | Layers | Overlapping pairs |
+|---|---|---|---|
+| VHP-F | 132 (incl. `SACRUM_RIGHT_MODEL`, `COCCYX_RIGHT_MODEL`: VHP-F has two independent sacrum/coccyx models) | 6 | 320 |
+| VHP-M | 130 | 4 | 218 |
+
+Codes are in `scripts/du_structures.csv`. They use category 91723000 *Anatomical Structure* (fat:
+85756007 *Tissue*) with SNOMED CT types and laterality 7771000 / 24028007. All 71 codes were checked
+active on tx.fhir.org (`scripts/15_check_codes.py`, `reports/msk_codes_check.csv`). One deviation from
+the DICOM context groups: the navicular of the foot is 75772009. DICOM's 30518006 *Navicular of
+forefoot* is the scaphoid in veterinary usage.
+
+## Relation to the CT (paused)
+
+The label header axes do not match the CT. Relative to CT/Image (LPS), VHP-F has x and y reversed and
+VHP-M has y and z reversed. Both were found by scoring all 8 axis reversals, and laterality was checked
+on the femurs (`scripts/18_du_register.py`). Fits compared by Dice with the BoneHub bones (24 lower-limb
+bones per subject, `scripts/22_compare_fits.py`, `reports/msk_fit_comparison.csv`):
+
+| Dice vs BoneHub, median (min) | Label fit, one affine (18) | Mutual information, cryosection scan → CT, rigid (23) | Label fit per leg part (24) |
+|---|---|---|---|
+| VHP-F | 0.80 (0.50) | 0.68 (0.21) | **0.91 (0.80)** |
+| VHP-M | 0.87 (0.59) | 0.86 (0.59) | **0.93 (0.81)** |
+
+* No single transform fits a whole leg. The mutual-information fit uses no labels. It aligns the femur
+  better than the label fit and the foot much worse, so the cryosection volume and the CT differ by
+  more than a rigid motion, independently of the labels.
+* `scripts/24_du_register_parts.py` gives each leg's thigh, shank and foot a rigid correction on top of
+  the one-affine fit. The parts are split at knee and ankle planes and blended over 20 mm. The
+  corrections are 1–2 mm at the thigh, 1–3 mm at the shank and 2–5.5 mm (up to 2.3°) at the foot.
+  The largest is the VHP-M right foot: 5.5 mm, mostly translation.
+* Plausible causes, not proven:
+  * The VHP-F CT is of the fresh cadaver, while the cryosections are of the frozen body.
+  * The VHP-M CT from the ankle down is a separate series, scanned six weeks after the rest.
+  * The cryosection volume itself was assembled from separately sectioned blocks.
+  * The VHP-M left foot, in the same CT series as the right, needs only 1.8 mm, so a series offset alone does not explain it.
+* The Dice check is not fully independent: the label fit pulls DU bone onto CT bone, and BoneHub is
+  CT bone. A label-free check (mutual information per part) has not been run yet.
+
+Stale outputs, to be regenerated once a transform is chosen: `work/msk/<SUBJ>_msk.seg.nrrd`,
+`_msk_idc.seg.nrrd`, `work/msk/dcmqi/*` (all from an earlier per-leg z-translation fit), and
+`reports/msk_vs_bonehub_dice.csv`, `msk_idc_vs_du.csv`, `msk_idc_overlay.png`, `msk_dz_check.csv`.
+
+```
+.venv/bin/python -I scripts/14_du_fetch.py work/du --scan
+.venv/bin/python -I scripts/15_check_codes.py scripts/du_structures.csv reports/msk_codes_check.csv
+.venv/bin/python -I scripts/16_du_merge.py work/du work/msk
+.venv/bin/python -I scripts/17_du_verify_merge.py work/du work/msk
+.venv/bin/python -I scripts/18_du_register.py work/du work/hf_image work/msk work/msk
+.venv/bin/python -I scripts/23_du_register_mi.py work/du work/hf_image work/msk work/msk grid=2
+.venv/bin/python -I scripts/24_du_register_parts.py work/du work/hf_image work/msk work/msk score=label
+.venv/bin/python -I scripts/22_compare_fits.py work/msk work/bones work/msk label_global mi_global parts_label
+```
+Run one subject at a time (append `VHP-F` or `VHP-M`): each process holds about 9 GB.

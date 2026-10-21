@@ -1,0 +1,72 @@
+code,meaning_here,snomed_display,snomed_fsn,active
+91723000,Anatomical Structure,Anatomical structure,Anatomical structure (body structure),True
+54735007,Sacrum,Bone structure of sacrum,Bone structure of sacrum (body structure),True
+64688005,Coccyx,Bone structure of coccyx,Bone structure of coccyx (body structure),True
+28254004,Innominate bone,Innominate bone structure,Innominate bone structure (body structure),True
+71341001,Femur,Bone structure of femur,Bone structure of femur (body structure),True
+64234005,Patella,Bone structure of patella,Bone structure of patella (body structure),True
+12611008,Tibia,Bone structure of tibia,Bone structure of tibia (body structure),True
+87342007,Fibula,Bone structure of fibula,Bone structure of fibula (body structure),True
+67453005,Talus,Bone structure of talus,Bone structure of talus (body structure),True
+80144004,Calcaneus,Bone structure of calcaneum,Bone structure of calcaneum (body structure),True
+75772009,Navicular bone of foot,Bone structure of navicular,Bone structure of navicular (body structure),True
+81012005,Cuboid bone,Bone structure of cuboid,Bone structure of cuboid (body structure),True
+2979003,Medial cuneiform bone,Bone structure of medial cuneiform,Bone structure of medial cuneiform (body structure),True
+19193007,Intermediate cuneiform bone,Bone structure of intermediate cuneiform,Bone structure of intermediate cuneiform (body structure),True
+67411009,Lateral cuneiform bone,Bone structure of lateral cuneiform,Bone structure of lateral cuneiform (body structure),True
+272718006,Bone structure of forefoot,Bone structure of forefoot,Bone structure of forefoot (body structure),True
+305054004,Articular cartilage of femoral head,Articular cartilage of femoral head,Articular cartilage of femoral head (body structure),True
+305055003,Articular cartilage of acetabulum,Articular cartilage of acetabulum,Articular cartilage of acetabulum (body structure),True
+305057006,Articular cartilage of femoral condyle,Articular cartilage of femoral condyle,Articular cartilage of femoral condyle (body structure),True
+305069003,Articular cartilage of patella,Structure of articular cartilage of patella,Articular cartilage of patella (body structure),True
+305081004,Articular cartilage of lateral tibial condyle,Articular cartilage of lateral tibial condyle,Articular cartilage of lateral tibial condyle (body structure),True
+305080003,Articular cartilage of medial tibial condyle,Articular cartilage of medial tibial condyle,Articular cartilage of medial tibial condyle (body structure),True
+305091005,Articular cartilage of distal tibia,Articular cartilage of distal tibia,Articular cartilage of distal tibia (body structure),True
+305098004,Articular cartilage of body of talus,Articular cartilage of body of talus,Articular cartilage of body of talus (body structure),True
+895007,Anterior cruciate ligament of knee joint,Structure of anterior cruciate ligament of knee joint,Structure of anterior cruciate ligament of knee joint (body structure),True
+16219000,Posterior cruciate ligament of knee joint,Structure of posterior cruciate ligament of knee joint,Structure of posterior cruciate ligament of knee joint (body structure),True
+1627004,Medial collateral ligament of knee joint,Structure of medial collateral ligament of knee joint,Structure of medial collateral ligament of knee joint (body structure),True
+39959004,Lateral collateral ligament of knee joint,Structure of lateral collateral ligament of knee joint,Structure of lateral collateral ligament of knee joint (body structure),True
+57240007,Psoas major muscle,Structure of psoas major muscle,Structure of psoas major muscle (body structure),True
+34281002,Iliacus muscle,Structure of iliacus muscle,Structure of iliacus muscle (body structure),True
+206007,Gluteus maximus muscle,Structure of gluteus maximus muscle,Structure of gluteus maximus muscle (body structure),True
+78333006,Gluteus medius muscle,Structure of gluteus medius muscle,Structure of gluteus medius muscle (body structure),True
+75297007,Gluteus minimus muscle,Structure of gluteus minimus muscle,Structure of gluteus minimus muscle (body structure),True
+28190000,Tensor fasciae latae muscle,Structure of tensor fasciae latae muscle,Tensor fasciae latae muscle (body structure),True
+75699001,Piriformis muscle,Structure of piriformis muscle,Structure of piriformis muscle (body structure),True
+55512000,Superior gemellus muscle,Superior gemellus muscle,Superior gemellus muscle (body structure),True
+28985004,Inferior gemellus muscle,Inferior gemellus muscle,Inferior gemellus muscle (body structure),True
+82115007,Internal obturator muscle,Internal obturator muscle structure,Internal obturator muscle structure (body structure),True
+73048009,External obturator muscle,External obturator muscle structure,External obturator muscle structure (body structure),True
+52595008,Quadratus femoris muscle,Structure of quadratus femoris muscle,Structure of quadratus femoris muscle (body structure),True
+71875009,Pectineus muscle,Structure of pectineus muscle,Structure of pectineus muscle (body structure),True
+85629004,Adductor longus muscle,Adductor longus muscle structure,Adductor longus muscle structure (body structure),True
+70770004,Adductor brevis muscle,Structure of adductor brevis muscle,Structure of adductor brevis muscle (body structure),True
+23087007,Adductor magnus muscle,Structure of adductor magnus muscle,Structure of adductor magnus muscle (body structure),True
+2577006,Gracilis muscle,Structure of gracilis muscle,Structure of gracilis muscle (body structure),True
+12595009,Sartorius muscle,Structure of sartorius muscle,Structure of sartorius muscle (body structure),True
+72226001,Rectus femoris muscle,Rectus femoris muscle structure,Rectus femoris muscle structure (body structure),True
+1403006,Vastus lateralis muscle,Structure of vastus lateralis muscle,Structure of vastus lateralis muscle (body structure),True
+57733007,Vastus intermedius muscle,Structure of vastus intermedius muscle,Structure of vastus intermedius muscle (body structure),True
+3478008,Vastus medialis muscle,Structure of vastus medialis muscle,Structure of vastus medialis muscle (body structure),True
+55190004,Long head of biceps femoris muscle,Structure of long head of biceps femoris muscle,Structure of long head of biceps femoris muscle (body structure),True
+64568000,Short head of biceps femoris muscle,Structure of short head of biceps femoris muscle,Structure of short head of biceps femoris muscle (body structure),True
+50340007,Semitendinosus muscle,Semitendinosus muscle structure,Semitendinosus muscle structure (body structure),True
+84010001,Semimembranosus muscle,Semimembranosus muscle structure,Semimembranosus muscle structure (body structure),True
+15591009,Popliteus muscle,Popliteus muscle structure,Popliteal muscle structure (body structure),True
+25593008,Plantaris muscle,Plantaris muscle structure,Plantaris muscle structure (body structure),True
+10476008,Medial head of gastrocnemius muscle,Structure of medial head of gastrocnemius muscle,Structure of medial head of gastrocnemius muscle (body structure),True
+113233007,Lateral head of gastrocnemius muscle,Structure of lateral head of gastrocnemius muscle,Structure of lateral head of gastrocnemius muscle (body structure),True
+78376008,Soleus muscle,Soleus muscle structure,Soleus muscle structure (body structure),True
+73508007,Tibialis anterior muscle,Tibialis anterior muscle structure,Tibialis anterior muscle structure (body structure),True
+74318005,Tibialis posterior muscle,Tibialis posterior muscle structure,Tibialis posterior muscle structure (body structure),True
+20497005,Extensor digitorum longus muscle of foot,Structure of extensor digitorum longus muscle of foot,Structure of extensor digitorum longus muscle of foot (body structure),True
+90012003,Extensor hallucis longus muscle,Extensor hallucis longus muscle structure,Extensor hallucis longus muscle structure (body structure),True
+18010003,Flexor digitorum longus muscle,Flexor digitorum longus muscle structure,Flexor digitorum longus muscle of foot (body structure),True
+471000,Flexor hallucis longus muscle,Flexor hallucis longus muscle structure,Flexor hallucis longus muscle structure (body structure),True
+59831009,Peroneus longus muscle,Peroneus longus muscle structure,Peroneus longus muscle structure (body structure),True
+127856007,Skin and/or subcutaneous tissue structure,Skin and/or subcutaneous tissue structure,Skin AND subcutaneous tissue structure (body structure),True
+85756007,Tissue,Body tissue structure,Body tissue structure (body structure),True
+55603005,Fat,Adipose tissue,Adipose tissue (body structure),True
+7771000,Left,Left,Left (qualifier value),True
+24028007,Right,Right,Right (qualifier value),True
