@@ -1,3 +1,5 @@
+dicom3tools==20260927
+highdicom==0.29.0
 idc-index-data==25.0.5
 idc-index==0.13.4
 matplotlib==3.11.2

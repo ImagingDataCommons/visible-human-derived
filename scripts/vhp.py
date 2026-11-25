@@ -54,3 +54,84 @@ def load_volume(series_dir, spacing=SPACING):
     x0, y0, nx, ny = series_grid(sl, spacing)
     vol = np.stack([resample(s, x0, y0, nx, ny, spacing) for s in sl])
     return vol, np.array([s["sl"] for s in sl]), np.array([s["ipp"][2] for s in sl]), (x0, y0), sl[0]["patient_position"]
+
+
+# The 1 mm IDC CT series stitched into one whole-body volume per subject, head to feet.
+SERIES = {
+    "VHP-F": ["1.3.6.1.4.1.5962.1.3.370.2.1672334394.26545",
+              "1.3.6.1.4.1.5962.1.3.371.2.1672334394.26545"],
+    "VHP-M": ["1.3.6.1.4.1.5962.1.3.32.4.1672334394.26545",
+              "1.3.6.1.4.1.5962.1.3.34.3.1672334394.26545",
+              "1.3.6.1.4.1.5962.1.3.646.2.1672334394.26545"],
+}
+
+
+def shift_to_match(a, b):
+    """Integer (dy, dx) such that b translated by it best matches a (FFT cross-correlation
+    of HU clipped to [-300, 1200])."""
+    def prep(x):
+        x = np.clip(x.astype(np.float32), -300, 1200)
+        return x - x.mean()
+    A, B = prep(a), prep(b)
+    shape = (2 * A.shape[0], 2 * A.shape[1])
+    cc = np.fft.irfft2(np.fft.rfft2(A, shape) * np.conj(np.fft.rfft2(B, shape)), s=shape)
+    dy, dx = np.unravel_index(np.argmax(cc), cc.shape)
+    return (dy - shape[0] if dy > shape[0] // 2 else dy,
+            dx - shape[1] if dx > shape[1] // 2 else dx)
+
+
+def stitch_geometry(subj, series_dir):
+    """Geometry of the 04_stitch.py whole-body volume, recomputed from the per-series
+    0.9375 mm volumes of 02_inspect_series.py (work/series).
+
+    offs[s] is the cumulative integer (dy, dx) of series s relative to the first one;
+    t[s] is the (x, y) translation in mm from stitched patient coordinates to the patient
+    coordinates of series s (x_s = x_stitched + t[s][0]); X0, Y0 is the stitched pixel (0, 0);
+    slice k is SliceLocation sl0 + k at z = z0 - k."""
+    uids = SERIES[subj]
+    vols = [np.load(Path(series_dir) / f"{u}.npy", mmap_mode="r") for u in uids]
+    metas = [np.load(Path(series_dir) / f"{u}.meta.npy", allow_pickle=True).item() for u in uids]
+    for m, n in zip(metas, metas[1:]):
+        assert n["sl"][0] == m["sl"][-1] + 1
+    offs = [(0, 0)]
+    for a, b in zip(vols, vols[1:]):
+        dy, dx = shift_to_match(np.asarray(a[-1]), np.asarray(b[0]))
+        offs.append((offs[-1][0] + dy, offs[-1][1] + dx))
+    ymin = min(o[0] for o in offs); xmin = min(o[1] for o in offs)
+    ny = max(o[0] + v.shape[1] for o, v in zip(offs, vols)) - ymin
+    nx = max(o[1] + v.shape[2] for o, v in zip(offs, vols)) - xmin
+    nz = sum(v.shape[0] for v in vols)
+    X0 = metas[0]["x0"] + xmin * SPACING
+    Y0 = metas[0]["y0"] + ymin * SPACING
+    t = [(m["x0"] - metas[0]["x0"] - o[1] * SPACING, m["y0"] - metas[0]["y0"] - o[0] * SPACING)
+         for m, o in zip(metas, offs)]
+    return dict(uids=uids, offs=offs, t=t, X0=X0, Y0=Y0, nx=nx, ny=ny, nz=nz,
+                sl0=float(metas[0]["sl"][0]), z0=float(metas[0]["z"][0]),
+                n_per_series=[v.shape[0] for v in vols])
+
+
+# Zenodo concept DOI of the derived Visible Human dataset (resolves to the latest version).
+DATASET_DOI = "10.5281/zenodo.24544425"
+
+
+def trial_context(ds, subject_id):
+    """Clinical Trial Subject module, carrying the dataset DOI as IDC does for derived datasets
+    (e.g. rcc_aid): OtherClinicalTrialProtocolIDsSequence with one item,
+    ClinicalTrialProtocolID = <DOI> (no "doi:" prefix), IssuerOfClinicalTrialProtocolID = "DOI".
+    The VHP source CT has no Clinical Trial attributes, so the Type 1 values are set here.
+    The optional Clinical Trial Study and Series modules are not written: they would only hold
+    empty Type 2 values, and Study-level ones would differ from the original IDC instances of the
+    same study (dcentvfy)."""
+    from pydicom.dataset import Dataset
+    from pydicom.sequence import Sequence
+    ds.ClinicalTrialSponsorName = "National Library of Medicine"
+    ds.ClinicalTrialProtocolID = "NLM-Visible-Human-Project"
+    ds.ClinicalTrialProtocolName = "NLM Visible Human Project"
+    item = Dataset()
+    item.ClinicalTrialProtocolID = DATASET_DOI
+    item.IssuerOfClinicalTrialProtocolID = "DOI"
+    ds.OtherClinicalTrialProtocolIDsSequence = Sequence([item])
+    ds.ClinicalTrialSiteID = ""
+    ds.ClinicalTrialSiteName = ""
+    ds.ClinicalTrialSubjectID = subject_id
+    return ds

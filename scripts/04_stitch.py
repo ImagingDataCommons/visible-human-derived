@@ -16,33 +16,10 @@ import nibabel as nib
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vhp import SPACING
+from vhp import SERIES, SPACING, shift_to_match
 
 work, outdir = Path(sys.argv[1]), Path(sys.argv[2])
 outdir.mkdir(parents=True, exist_ok=True)
-SERIES = {
-    "VHP-F": ["1.3.6.1.4.1.5962.1.3.370.2.1672334394.26545",
-              "1.3.6.1.4.1.5962.1.3.371.2.1672334394.26545"],
-    "VHP-M": ["1.3.6.1.4.1.5962.1.3.32.4.1672334394.26545",
-              "1.3.6.1.4.1.5962.1.3.34.3.1672334394.26545",
-              "1.3.6.1.4.1.5962.1.3.646.2.1672334394.26545"],
-}
-
-
-def prep(a):
-    a = np.clip(a.astype(np.float32), -300, 1200)
-    return a - a.mean()
-
-
-def shift_to_match(a, b):
-    """Integer (dy, dx) such that b translated by it best matches a."""
-    A, B = prep(a), prep(b)
-    shape = (2 * A.shape[0], 2 * A.shape[1])
-    cc = np.fft.irfft2(np.fft.rfft2(A, shape) * np.conj(np.fft.rfft2(B, shape)), s=shape)
-    dy, dx = np.unravel_index(np.argmax(cc), cc.shape)
-    return (dy - shape[0] if dy > shape[0] // 2 else dy,
-            dx - shape[1] if dx > shape[1] // 2 else dx)
-
 
 for subj, uids in SERIES.items():
     vols = [np.load(work / f"{u}.npy") for u in uids]
