@@ -77,12 +77,66 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
    * dcentvfy, run with the source files, resolves every reference. Its only messages are warnings that the
      Patient-level Clinical Trial attributes are absent from the originals.
    * `27_ct_dicom_qc.py` passes: SimpleITK readback equals the grid volume, and every source reference is correct.
-4. `26_ct_to_dicom.py`, Enhanced CT, on the same crop: dciodvfy clean, readback with highdicom and SimpleITK.
-5. Viewer check on the crop (user): Slicer 5.10 and OHIF local mode.
-6. Full conversion: both grids, both forms, F then M. Watch disk space (about 27 GB; stop below 15 GB free).
-7. `27_ct_dicom_qc.py` grid evaluation: size, the fraction of exact copies, round-trip error per FOV block, and
-   crops. The user chooses the grid.
+4. **Done.** `26_ct_to_dicom.py`, Enhanced CT, on the same crops (F coarse and fine, 970–999 and 200–239).
+   * dciodvfy `-new` is clean.
+   * dcentvfy with the sources gives only the Patient-level Clinical Trial warnings.
+   * `27_ct_dicom_qc.py`: highdicom `get_volume()` and SimpleITK/GDCM both read the voxels and affine exactly,
+     including frame order and z direction −1. Every per-frame source reference is correct.
+
+   Layout:
+   * Shared functional groups: Pixel Measures, Plane Orientation, Pixel Value Transformation (HU), Frame
+     VOI LUT, Frame Anatomy (SCT 38266002, laterality U), CT Exposure, and Irradiation Event Identification
+     when the frames are from one series.
+   * Per frame: Frame Content (Stack ID and In-Stack Position as dimensions), Plane Position, Derivation
+     Image, and CT Image Frame Type. Value 4 is `NONE` for exact copies and `RESAMPLED` otherwise; the
+     image-level Image Type is `MIXED` where frames differ.
+   * The source instances are listed in `SourceImageEvidenceSequence`. The optional Common Instance
+     Reference module is left out of mf, because it would repeat that sequence and highdicom warns about duplicates.
+   * CT X-Ray Details and CT Reconstruction are left out. They need Type 1C values the 1993 headers lack
+     (FocalSpots, FilterMaterial, ReconstructionAlgorithm and others). KVP and the kernel are therefore in
+     the single-frame form only.
+   * No IrradiationEventUID was recorded in 1993, so one is generated per source series.
+5. Viewer check. **Slicer: done, and it found a Slicer limitation; see the next section. OHIF: not yet.**
+6. **Done.** Full conversion: both grids, both forms, F then M (logs in `work/ctdicom/logs/`).
+   * All 8 series pass `27_ct_dicom_qc.py --validate`:
+     * readback (SimpleITK; highdicom for mf) equals the grid volume voxel for voxel, with matching geometry;
+     * every source reference is correct;
+     * dciodvfy `-new` gives 0 errors and 0 warnings on every instance;
+     * dcentvfy, run with the IDC sources, gives 0 errors, plus the 7 Patient-level Clinical Trial warnings per instance.
+   * Sizes: coarse 0.87 GB (F) and 1.01 GB (M) per form; fine 3.19 GB per form.
+   * Each run takes 1–5 min; peak memory is 14 GB (fine mf QC).
+   * The Enhanced CT files were regenerated with ascending-z frame order on 2026-11-27, with new mf UIDs.
+7. **Evaluation done; decision open.** `28_ct_grid_eval.py` writes `reports/ct_grid_eval.csv` and
+   `reports/ct_grid_crops_<SUBJ>.png`. Round-trip RMSE against the source slices:
+   * coarse: about 33–36 HU for the heads (native 0.49 and 0.53 mm), 33 HU for the VHP-F legs (0.72 mm), and 0 where the
+     native spacing is 0.9375;
+   * fine: 0 for the heads, 17 HU for the VHP-F legs, and 15–29 HU (interpolation blur) for the native-0.9375 slices.
+
+   The user chooses the grid; the other grid's DICOM is then deleted.
 8. REPORT.md section and the reproduce commands.
+
+### 3D Slicer reads a multi-frame file as if its frames run along the normal (2026-11-26)
+
+In Slicer 5.12.4 the first Enhanced CT files showed the body upside down along the head–feet axis. Those files
+stored the frames head first: frame 1 at the vertex, each next frame 1 mm lower, so the frames ran against the
+normal (row × column direction, +z) of IOP (1,0,0,0,1,0). Slicer loaded the frames in stored order, put frame 1 at its
+Plane Position, and stacked the rest along **+normal**, ignoring the per-frame Plane Position (Patient). So IJKToRAS
+had +1 along z where the data needed −1.
+
+* **Code path:** a single multi-frame file goes through `DICOMScalarVolumePlugin` and the single-file branch of
+  `vtkITKArchetypeImageSeriesReader`, which is an ITK `ImageFileReader` with GDCMImageIO.
+  `DICOMScalarVolumePlugin.AcquisitionModeling` notes that it does not handle "multiframe with per-frame positions".
+* **Other readers:** highdicom 0.29 (`get_volume`, sorted by position) and SimpleITK 2.5.6 (pip) read either order
+  correctly. Single-frame series are not affected, because Slicer sorts the files by position.
+* **DICOM rules:** the standard leaves the frame order to the writer (PS3.3 C.7.6.17; In-Stack Position Number is only
+  an ordinal, C.7.6.16.2.2.4). The head-first files were valid.
+* **Workaround, now in `26_ct_to_dicom.py`:** frames are stored in ascending z (frame 1 = most inferior slice), with
+  In-Stack Position = frame number. `27_ct_dicom_qc.py` checks that frame positions step +1 mm along the normal.
+  The multi-frame series and instance UIDs changed with this layout; the single-frame series and the Frame of
+  Reference did not.
+* **Check in Slicer 5.12.4**, through the slicer-skill MCP server: each series is loaded from the DICOM database, then
+  about 1800 voxels at known patient coordinates are compared with the grid volume. 100 % match for all four
+  single-frame series, for the ascending-z test crop, and for all four regenerated Enhanced CT files.
 
 ## Then: cryosection-first
 

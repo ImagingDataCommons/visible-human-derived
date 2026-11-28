@@ -309,3 +309,136 @@ Stale outputs, to be regenerated once a transform is chosen: `work/msk/<SUBJ>_ms
 .venv/bin/python -I scripts/22_compare_fits.py work/msk work/bones work/msk label_global mi_global parts_label
 ```
 Run one subject at a time (append `VHP-F` or `VHP-M`): each process holds about 9 GB.
+
+# Whole-body CT as DICOM (2026-11)
+
+The stitched whole-body CT of each subject is converted to DICOM in two forms and on two in-plane grids, so that
+it can be published in IDC and segmentations can reference it. Scripts `25`–`28`; outputs in `work/ctdicom/`
+(not in git); reports in `reports/ct_*`. The choice between the two grids is still open (see the comparison below).
+
+## What is produced
+
+| Subject | Grid | Size (x × y × z) | Slices copied exactly | Single-frame (series 1001 / 1003) | Enhanced CT (series 1002 / 1004) |
+|---|---|---|---|---|---|
+| VHP-F | coarse, 0.9375 mm | 518 × 516 × 1734 | 864 | 1734 files, 0.87 GB | 1 file, 0.87 GB |
+| VHP-F | fine, 0.488281 mm | 996 × 991 × 1734 | 209 | 1734 files, 3.19 GB | 1 file, 3.19 GB |
+| VHP-M | coarse, 0.9375 mm | 522 × 552 × 1877 | 1622 | 1877 files, 1.01 GB | 1 file, 1.01 GB |
+| VHP-M | fine, 0.527344 mm | 929 × 982 × 1877 | 231 | 1877 files, 3.19 GB | 1 file, 3.19 GB |
+
+Slice spacing is 1 mm everywhere, and the slices run from the vertex to the toes. The fine spacing is the
+finest native pixel spacing of the subject (the head series), as written in the source PixelSpacing.
+
+## Resampling (`25_ct_grid.py`)
+
+Every source slice is resampled once, from the IDC DICOM, onto the grid. The geometry is that of `04_stitch.py`:
+patient coordinates of the first head-first series, with the later series placed by the 04 integer-pixel
+junction offsets (applied in mm on the fine grid). When the grid is coarser than the slice (factor f > 1), the
+slice is first smoothed with a Gaussian of σ = (f − 1)/2 source pixels, the scikit-image anti-aliasing convention.
+Sampling is bilinear, values are rounded to integers, and anything outside the source image is padding (−1024 HU).
+
+* Slices whose native spacing equals the grid's fall exactly on source pixels and are copied. A pixel-by-pixel
+  check found 0 mismatches.
+* The coarse grid is the 04 stitch geometry, and every native-0.9375 slice is identical to it. The 04 slices
+  downsampled by up to 1.3× differ by about 0.5 HU (rounding instead of truncation). The head slices differ by
+  2.9 HU (F) and 1.6 HU (M) on average, because 04 had no anti-aliasing (`reports/ct_grid_build.csv`).
+* Coarse and fine lie in the same patient space: sampling the fine grid at the coarse voxel centres fits best
+  with zero shift.
+
+## DICOM content (`26_ct_to_dicom.py`)
+
+* **Single-frame:** CT Image Storage, one instance per slice, ImageType `DERIVED\SECONDARY\AXIAL`.
+  * Source Image Sequence points to the IDC CT instance the slice was made from, with purpose (121322, DCM,
+    "Source image for image processing operation").
+  * Derivation Code (113090, DCM, "Image stitching"), plus (113085, DCM, "Spatial resampling") if the slice was
+    interpolated.
+  * The acquisition attributes of the source slice are copied (KVP, mA, exposure, filter, kernel). ImageComments
+    gives the NLM image number and the source FOV.
+* **Multi-frame:** Enhanced CT Image Storage, one instance.
+  * Frame layout: frames are in ascending z (see the Slicer section below), with Stack ID and In-Stack Position
+    as dimensions.
+  * Per frame: Plane Position; Derivation Image back to the IDC instance; Frame Type value 4 `NONE` for frames
+    copied exactly and `RESAMPLED` otherwise (image level `MIXED` when both occur).
+  * Shared: Pixel Measures, Plane Orientation, HU rescale, window 40/400, Frame Anatomy (SCT 38266002 *Entire
+    body*), CT Exposure. The sources are listed in `SourceImageEvidenceSequence`.
+  * Missing: KVP and the kernel. The CT X-Ray Details and CT Reconstruction macros need Type 1C values that the
+    1993 headers lack (focal spots, filter material, reconstruction algorithm), so they are left out.
+  * Generated: no IrradiationEventUID was recorded in 1993, so one is generated per source series.
+* **Both forms:**
+  * Study: the study of the first head-first IDC series. One new Frame of Reference per subject is shared by
+    both grids and both forms. PatientPosition is HFS.
+  * Equipment: General Equipment names this software. The GE "Zeus" scanner is in the Contributing Equipment
+    Sequence as (109101, DCM, "Acquisition Equipment").
+  * Pixels: int16, stored = HU + 1024, as in the source.
+  * UIDs: deterministic, from `pydicom.uid.generate_uid` with entropy sources.
+* **Dataset DOI**, as in the IDC `rcc_aid` SEGs: `OtherClinicalTrialProtocolIDsSequence` holds
+  `10.5281/zenodo.24544425` (the Zenodo concept DOI, without the `doi:` prefix), with issuer `DOI`.
+  * The source CT has no Clinical Trial attributes, so the Clinical Trial Subject module is filled in: sponsor
+    National Library of Medicine, protocol `NLM-Visible-Human-Project`, subject ID = PatientID.
+  * The optional Clinical Trial Study and Series modules are left out.
+
+## Validation (`27_ct_dicom_qc.py --validate`, `reports/ct_dicom_validation.csv`)
+
+* dciodvfy `-new`: 0 errors and 0 warnings, on every single-frame instance and on every Enhanced CT file.
+* dcentvfy, run with the IDC source files: 0 errors, and every reference resolves. Each instance gets 7
+  warnings that the Patient-level Clinical Trial attributes, which carry the DOI, are absent from the original
+  instances. That cannot be avoided when the DOI goes where IDC puts it.
+* Readback, voxel for voxel against the grid volume, with origin, spacing and direction:
+  * SimpleITK/GDCM for the single-frame series;
+  * highdicom 0.29 `get_volume()` and SimpleITK for the Enhanced CT.
+* Every slice or frame references the IDC SOPInstanceUID listed for its NLM image number.
+
+## 3D Slicer reads a multi-frame file as if its frames run along the normal
+
+Slicer 5.12.4 displayed the first Enhanced CT files upside down along the head–feet axis. Those files were
+valid DICOM, and highdicom and SimpleITK read them correctly.
+
+* **What Slicer does:** it loads the frames of a single multi-frame file in stored order, puts frame 1 at its
+  Plane Position, and stacks the rest along +normal (row × column direction of the IOP). It ignores the
+  per-frame Plane Position.
+* **Why that failed here:** the first files stored the frames head first, against the normal, which DICOM allows
+  (PS3.3 C.7.6.17: the frame order is up to the writer).
+* **Code path:** `DICOMScalarVolumePlugin` and the single-file branch of `vtkITKArchetypeImageSeriesReader` (ITK
+  `ImageFileReader` + GDCMImageIO). `DICOMScalarVolumePlugin.AcquisitionModeling` notes that it does not handle
+  "multiframe with per-frame positions".
+* **Single-frame series are not affected:** Slicer sorts the files by position.
+* **Workaround:** the Enhanced CT frames are now stored in ascending z (frame 1 = most inferior slice).
+  `27_ct_dicom_qc.py` checks that frame positions step +1 mm along the normal.
+* **Check in Slicer 5.12.4:** each series was loaded from the DICOM database through the slicer-skill MCP server,
+  and about 1800 voxels at known patient coordinates were compared with the grid volume. All 8 series match
+  100 %: four single-frame and four ascending-z Enhanced CT. The Enhanced CT files now load with IJKToRAS +1 mm
+  along z, starting from the most inferior slice (z = −1771 for F, −1896 for M), and the head is at the top in
+  the coronal and sagittal views.
+
+## Coarse or fine grid (`28_ct_grid_eval.py`)
+
+Every 5th slice of each source block is interpolated from the grid back to the pixel centres of its source
+slice and compared with the source inside the body. The table gives the mean RMSE in HU, and the crops are
+in `reports/ct_grid_crops_{VHP-F,VHP-M}.png`.
+
+| Source block | VHP-F slices | Coarse | Fine | VHP-M slices | Coarse | Fine |
+|---|---|---|---|---|---|---|
+| Head, native 0.488 (F) / 0.527 (M) mm | 209 | 33 | 0 | 231 | 36 | 0 |
+| Native 0.72–0.86 mm (F) / 0.78 mm (M) | 661 | 21–33 | 11–18 | 24 | 23 | 14 |
+| Native 0.9375 mm | 864 | 0 | 15–19 | 1622 | 0 | 19–29 |
+
+* **Coarse grid:** it copies the trunk exactly. It loses detail where it downsamples: the heads, and the
+  VHP-F legs (621 slices at native 0.72 mm), which is where the DU musculoskeletal labels are. The crops show
+  blurred mastoid air cells.
+* **Fine grid:** it copies the heads exactly. Elsewhere it is an upsample, so its round-trip error is blur from
+  interpolating twice, not lost detail.
+* **Size:** the fine grid is 3.7× larger, 3.2 GB per form instead of 0.9–1.0 GB.
+
+## Reproduce
+
+```
+.venv/bin/pip install -r requirements.txt     # adds highdicom, dicom3tools
+for s in VHP-F VHP-M; do for g in coarse fine; do
+  .venv/bin/python -I scripts/25_ct_grid.py $s $g work/dicom work/series work/out work/ctdicom reports
+  for f in sf mf; do
+    .venv/bin/python -I scripts/26_ct_to_dicom.py $s $g $f work/ctdicom work/dicom
+    .venv/bin/python -I scripts/27_ct_dicom_qc.py $s $g $f work/ctdicom data/ct_headers.pkl --validate work/dicom reports
+  done; done
+  .venv/bin/python -I scripts/28_ct_grid_eval.py $s work/ctdicom work/dicom work/series reports 5
+done
+```
+One subject at a time. The fine grid takes about 2 min to build, and its multi-frame QC peaks at 14 GB of memory.

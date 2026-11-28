@@ -3,18 +3,23 @@
     26_ct_to_dicom.py <VHP-F|VHP-M> <coarse|fine> <sf|mf> <ctdicom dir> <dicom dir> [--crop k0:k1]
 
 sf: CT Image Storage, one instance per slice, ImageType DERIVED\\SECONDARY\\AXIAL.
-mf: Enhanced CT Image Storage, one instance with all frames (see write_mf).
+mf: Enhanced CT Image Storage, one instance with all frames (see write_mf). Frames are stored
+    in ascending z (feet first), i.e. along the normal of the image plane: 3D Slicer 5.12 places
+    the frames of a multi-frame instance along +normal from the first frame, whatever their
+    Plane Position, and showed head-first frame order upside down.
 
 Both forms go into the study of the first (head-first) IDC series, as new series, with one new
 Frame of Reference per subject shared by both grids and both forms. Each slice or frame refers
 to the IDC CT instance it was made from. Every instance carries the dataset DOI (vhp.trial_context).
 Pixels: int16, stored = HU + 1024, RescaleIntercept -1024, slope 1, as in the source.
 UIDs are deterministic (pydicom generate_uid with entropy sources), so a re-run gives the same
-UIDs; a cropped test output (--crop) gets its own series and instance UIDs.
+UIDs; a cropped test output (--crop) gets its own series and instance UIDs, a "TEST crop"
+SeriesDescription and SeriesNumber 9000 + n, so it cannot be mistaken for the full series.
 
 Output: <ctdicom dir>/<SUBJ>/<grid>/<form>[_crop<k0>-<k1>]/"""
 import argparse
 import datetime
+import functools
 import subprocess
 import sys
 from pathlib import Path
@@ -33,6 +38,7 @@ from vhp import SERIES, trial_context
 CT_IMAGE = "1.2.840.10008.5.1.4.1.1.2"
 ENHANCED_CT = "1.2.840.10008.5.1.4.1.1.2.1"
 UID_TAG = ["visible-human-ct-dicom", "v1"]   # change the version to get new UIDs
+MF_LAYOUT = "z-ascending"   # part of the mf UIDs: the head-first frame order of 2026-11-26 had other UIDs
 SERIES_NUMBER = {("coarse", "sf"): 1001, ("coarse", "mf"): 1002, ("fine", "sf"): 1003, ("fine", "mf"): 1004}
 # Equipment that made the derived series (General / Enhanced General Equipment)
 MANUFACTURER = "idc-investigations"
@@ -58,6 +64,7 @@ def uid(*parts):
     return generate_uid(entropy_srcs=UID_TAG + [str(p) for p in parts])
 
 
+@functools.lru_cache(maxsize=None)
 def git_version():
     try:
         return subprocess.run(["git", "describe", "--always", "--dirty"], capture_output=True, text=True,
@@ -83,7 +90,7 @@ def ds_str(v):
     return "" if pd.isna(v) else str(v).strip()
 
 
-def base_dataset(ref, subj, grid, form, sop_class, series_uid, n_series, sp, now):
+def base_dataset(ref, subj, grid, form, sop_class, series_uid, n_series, sp, now, crop_tag=""):
     ds = Dataset()
     ds.file_meta = FileMetaDataset()
     ds.file_meta.TransferSyntaxUID = ExplicitVRLittleEndian
@@ -102,10 +109,14 @@ def base_dataset(ref, subj, grid, form, sop_class, series_uid, n_series, sp, now
     # General Series
     ds.Modality = "CT"
     ds.SeriesInstanceUID = series_uid
-    ds.SeriesNumber = SERIES_NUMBER[(grid, form)]
+    ds.SeriesNumber = SERIES_NUMBER[(grid, form)] + (8000 if crop_tag else 0)
     ds.SeriesDate, ds.SeriesTime = ds.InstanceCreationDate, ds.InstanceCreationTime
-    ds.SeriesDescription = (f"Whole-body CT stitched from {n_series} series, {sp:g} mm, "
-                            + ("single-frame" if form == "sf" else "multi-frame"))
+    if crop_tag:   # LO, at most 64 characters
+        ds.SeriesDescription = f"TEST {crop_tag} {form}: whole-body CT {sp:g} mm"
+    else:
+        ds.SeriesDescription = (f"Whole-body CT stitched from {n_series} series, {sp:g} mm, "
+                                + ("single-frame" if form == "sf" else "multi-frame"))
+    assert len(ds.SeriesDescription) <= 64
     ds.BodyPartExamined = "WHOLEBODY"
     ds.PatientPosition = "HFS"   # geometry is that of the head-first series
     # Frame of Reference: new, one per subject (both grids and forms)
@@ -202,7 +213,7 @@ def write_sf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
     series_uid = uid(subj, grid, "sf", crop_tag, "series")
     for r in sl.itertuples():
         k = int(r.k)
-        ds = base_dataset(ref, subj, grid, "sf", CT_IMAGE, series_uid, n_series, sp, now)
+        ds = base_dataset(ref, subj, grid, "sf", CT_IMAGE, series_uid, n_series, sp, now, crop_tag)
         ds.SOPInstanceUID = uid(subj, grid, "sf", crop_tag, "instance", k)
         ds.file_meta.MediaStorageSOPClassUID = CT_IMAGE
         ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
@@ -241,6 +252,147 @@ def write_sf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
     return series_uid
 
 
+def seq(item):
+    return Sequence([item])
+
+
+def ds_item(**kw):
+    d = Dataset()
+    for k, v in kw.items():
+        setattr(d, k, v)
+    return d
+
+
+def hierarchical_refs(rows):
+    """Hierarchical SOP Instance Reference macro items (study > series > SOP) for the sources."""
+    out = []
+    for st, b in rows.groupby("source_study", sort=False):
+        series = []
+        for se, c in b.groupby("source_series", sort=False):
+            series.append(ds_item(SeriesInstanceUID=se, ReferencedSOPSequence=Sequence(
+                [ds_item(ReferencedSOPClassUID=r.source_sop_class, ReferencedSOPInstanceUID=r.source_sop)
+                 for r in c.itertuples()])))
+        out.append(ds_item(StudyInstanceUID=st, ReferencedSeriesSequence=Sequence(series)))
+    return Sequence(out)
+
+
+def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, now):
+    """Enhanced CT Image, all frames in one instance.
+
+    Frames are in ascending z (frame 1 = most inferior slice, In-Stack Position = frame number),
+    i.e. along the normal (row x column direction) of the image plane. DICOM leaves the frame order
+    to the writer (PS3.3 C.7.6.17), but 3D Slicer 5.12 stacks the frames of a single multi-frame
+    file along +normal from frame 1 and ignores their Plane Position, so the opposite order showed
+    upside down there. highdicom and SimpleITK read either order correctly.
+
+    Functional groups whose content is the same for every frame are written once, in the shared
+    group; the others per frame. Frame Type Value 4 is NONE for frames copied without
+    interpolation and RESAMPLED otherwise; image-level Image Type is MIXED where frames differ."""
+    series_uid = uid(subj, grid, "mf", MF_LAYOUT, crop_tag, "series")
+    ds = base_dataset(ref, subj, grid, "mf", ENHANCED_CT, series_uid, n_series, sp, now, crop_tag)
+    ds.SOPInstanceUID = uid(subj, grid, "mf", MF_LAYOUT, crop_tag, "instance")
+    ds.file_meta.MediaStorageSOPClassUID = ENHANCED_CT
+    ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+    rows = list(sl.sort_values("k", ascending=False).itertuples())   # ascending z = descending k
+    n = len(rows)
+    # irradiation events: none were recorded in 1993; one UID per source series, made here
+    irr = {s: uid(subj, "IrradiationEvent", s) for s in sl.source_series.unique()}
+
+    def frame_type(r):
+        return ["DERIVED", "PRIMARY", "VOLUME", "NONE" if r.exact else "RESAMPLED"]
+
+    per = []   # per frame: {sequence keyword: item}
+    for pos, r in enumerate(rows, start=1):
+        k = int(r.k)
+        z = origin[2] - k
+        g = {}
+        fc = ds_item(StackID="1", InStackPositionNumber=pos, DimensionIndexValues=[1, pos])
+        ad, at = ds_str(r.AcquisitionDate), ds_str(r.AcquisitionTime)
+        if ad and at:
+            fc.FrameAcquisitionDateTime = ad + at
+        g["FrameContentSequence"] = fc
+        g["PlanePositionSequence"] = ds_item(ImagePositionPatient=[
+            f"{origin[0]:.6f}".rstrip("0").rstrip("."), f"{origin[1]:.6f}".rstrip("0").rstrip("."), f"{z:g}"])
+        g["DerivationImageSequence"] = ds_item(
+            DerivationDescription=derivation_text(r, sp, n_series),
+            DerivationCodeSequence=Sequence([STITCHING] + ([] if r.exact else [RESAMPLING])),
+            SourceImageSequence=seq(source_ref(r)))
+        g["IrradiationEventIdentificationSequence"] = ds_item(IrradiationEventUID=irr[r.source_series])
+        g["CTImageFrameTypeSequence"] = ds_item(
+            FrameType=frame_type(r), PixelPresentation="MONOCHROME", VolumetricProperties="VOLUME",
+            VolumeBasedCalculationTechnique="NONE")
+        g["CTExposureSequence"] = ds_item(
+            ExposureTimeInms=float(r.ExposureTime), XRayTubeCurrentInmA=float(r.XRayTubeCurrent),
+            ExposureInmAs=float(r.Exposure), ExposureModulationType="NONE")
+        per.append(g)
+    shared = {
+        "PixelMeasuresSequence": ds_item(PixelSpacing=[f"{sp:g}", f"{sp:g}"], SliceThickness="1",
+                                         SpacingBetweenSlices="1"),
+        "PlaneOrientationSequence": ds_item(ImageOrientationPatient=[1, 0, 0, 0, 1, 0]),
+        "PixelValueTransformationSequence": ds_item(RescaleIntercept=INTERCEPT, RescaleSlope=1, RescaleType="HU"),
+        "FrameVOILUTSequence": ds_item(WindowCenter=40, WindowWidth=400),
+        "FrameAnatomySequence": ds_item(AnatomicRegionSequence=seq(ENTIRE_BODY), FrameLaterality="U"),
+    }
+    # a macro identical in every frame moves to the shared group (Frame Content never does)
+    for kw in list(per[0]):
+        if kw in ("FrameContentSequence", "PlanePositionSequence", "DerivationImageSequence"):
+            continue
+        if all(g[kw] == per[0][kw] for g in per):
+            shared[kw] = per[0][kw]
+            for g in per:
+                del g[kw]
+    sh = Dataset()
+    for kw in sorted(shared):
+        setattr(sh, kw, seq(shared[kw]))
+    ds.SharedFunctionalGroupsSequence = seq(sh)
+    items = []
+    for g in per:
+        it = Dataset()
+        for kw in sorted(g):
+            setattr(it, kw, seq(g[kw]))
+        items.append(it)
+    ds.PerFrameFunctionalGroupsSequence = Sequence(items)
+    # Multi-frame Functional Groups, Multi-frame Dimension
+    ds.InstanceNumber = 1
+    ds.ContentDate, ds.ContentTime = ds.InstanceCreationDate, ds.InstanceCreationTime
+    ds.NumberOfFrames = n
+    dim_uid = uid(subj, grid, "mf", MF_LAYOUT, crop_tag, "dimension")
+    ds.DimensionOrganizationSequence = seq(ds_item(DimensionOrganizationUID=dim_uid))
+    ds.DimensionOrganizationType = "3D"
+    ds.DimensionIndexSequence = Sequence([
+        ds_item(DimensionOrganizationUID=dim_uid, DimensionIndexPointer=0x00209056,
+                FunctionalGroupPointer=0x00209111, DimensionDescriptionLabel="Stack ID"),
+        ds_item(DimensionOrganizationUID=dim_uid, DimensionIndexPointer=0x00209057,
+                FunctionalGroupPointer=0x00209111, DimensionDescriptionLabel="In-Stack Position Number")])
+    # Enhanced CT Image
+    fts = [frame_type(r) for r in rows]
+    ds.ImageType = [fts[0][i] if all(f[i] == fts[0][i] for f in fts) else "MIXED" for i in range(4)]
+    ds.PixelPresentation, ds.VolumetricProperties = "MONOCHROME", "VOLUME"
+    ds.VolumeBasedCalculationTechnique = "NONE"
+    ds.ContentQualification = "RESEARCH"
+    ds.PresentationLUTShape = "IDENTITY"
+    ds.AcquisitionNumber = 1
+    ds.SourceImageEvidenceSequence = hierarchical_refs(sl)
+    ds.AcquisitionContextSequence = Sequence([])
+    # no Common Instance Reference module (U): it would repeat SourceImageEvidenceSequence
+    # Image Pixel: frame i is slice k1 - 1 - i (ascending z), stored = HU + 1024
+    ds.Rows, ds.Columns = vol.shape[1], vol.shape[2]
+    k1, k0 = int(rows[0].k) + 1, int(rows[-1].k)
+    assert [int(r.k) for r in rows] == list(range(k1 - 1, k0 - 1, -1))
+    zs = [origin[2] - int(r.k) for r in rows]
+    assert all(b - a == 1 for a, b in zip(zs, zs[1:])), "frames must ascend along the normal (+z)"
+    px = np.empty((n, vol.shape[1], vol.shape[2]), "<i2")
+    for i in range(0, n, 64):
+        j = min(i + 64, n)
+        px[i:j] = vol[k1 - j:k1 - i][::-1] - INTERCEPT
+    assert px.nbytes < 2**32 - 2, "uncompressed Pixel Data over the 32-bit length limit"
+    ds.PixelData = px.tobytes()
+    ds["PixelData"].VR = "OW"
+    del px
+    ds.save_as(outdir / f"{subj}_{grid}_enhanced_ct.dcm", enforce_file_format=True)
+    return series_uid
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("subj", choices=list(SERIES))
@@ -275,7 +427,7 @@ def main():
     if a.form == "sf":
         su = write_sf(vol, sp, origin, sl, a.subj, a.grid, ref, outdir, crop_tag, n_series, now)
     else:
-        raise SystemExit("mf: not implemented yet")
+        su = write_mf(vol, sp, origin, sl, a.subj, a.grid, ref, outdir, crop_tag, n_series, now)
     print(f"{a.subj} {a.grid} {a.form}: {len(sl)} slices -> {outdir} (series {su})")
 
 
