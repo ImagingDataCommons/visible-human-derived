@@ -1,10 +1,13 @@
 # Visible Human in IDC: plan
 
-Findings so far are in `REPORT.md`; this file is the plan of record. Work in stages of under 30 minutes, with
-a short report after each. Run one subject at a time, because the full-resolution label volumes need about 9 GB per process.
-Ask before any download over a few GB.
+This is the plan of record and the hand-off document. Findings and methods are in `REPORT.md`; the README
+gives the overview. Start a new working session by reading "Where things stand" and "Next steps" below.
 
-## Status
+## Where things stand (2026-11-28)
+
+The work was developed in a subfolder of a private scratch repository and moved here on 2026-11-28, with its
+full git history (`git filter-repo --subdirectory-filter`). Commits before that date refer to paths under
+`visible-human/`, and to their old commit hashes.
 
 | Stream | State |
 |---|---|
@@ -13,9 +16,70 @@ Ask before any download over a few GB.
 | DU musculoskeletal labels: fetched, merged, coded, verified on the cryosection lattice (`14`–`17`) | done |
 | DU labels → CT registration (`18`, `22`–`24`) | **paused**. The per-part label fit is best so far (Dice median 0.91 F / 0.93 M), but it still needs a label-free check |
 | DU labels on the CT grids and their DICOM SEG inputs (`19`–`21`) | outputs are stale; regenerate after the registration is settled |
-| Whole-body CT as DICOM, single-frame and Enhanced CT, on two grids (`25`–`27`) | **in progress** (since 2026-11-25) |
+| Whole-body CT as DICOM: single-frame CT and Enhanced CT, coarse and fine grids (`25`–`29`) | **converted and validated; grid choice open** |
 
-## Next: whole-body CT as DICOM (first, since 2026-11-25)
+### Next steps, in order
+
+1. **Choose the CT grid**, coarse (0.9375 mm) or fine (finest native spacing). The evidence is in REPORT.md,
+   "Coarse or fine grid", and in `reports/ct_grid_crops_{VHP-F,VHP-M}.png`.
+   * Coarse copies the trunk exactly (86 % of VHP-M slices, 50 % of VHP-F). It blurs the heads, and the VHP-F legs
+     where the DU labels are.
+   * Fine copies the heads exactly. It is 3.7× larger (3.2 GB per form) and blurs the native-0.9375 slices slightly.
+2. **Delete the other grid's DICOM, commit, and regenerate the chosen grid**, so that `SoftwareVersions` names a
+   real commit. The current files say `3e815a6-dirty`, a hash from the old repository.
+   * For the fine grid, run `25` first: the fine raw volumes were deleted to save disk.
+   * Then run `26` sf and mf, `27 --validate`, and `29` in Slicer.
+   * When this repository has its public URL, set `MANUFACTURER` in `26_ct_to_dicom.py` to it.
+3. **OHIF check**, not done yet: both forms, including MPR. Use https://viewer.ohif.org/local (files stay in the
+   browser). Uploading to a test DICOMweb store for the IDC viewer is a separate decision.
+4. **Values to review once more before publishing:**
+   * Manufacturer and model;
+   * SeriesDescription; SeriesNumber 1001/1002 for coarse and 1003/1004 for fine (single-frame/multi-frame);
+   * the UID root, which is pydicom's `1.2.826.0.1.3680043.8.498`;
+   * the Clinical Trial Subject values (sponsor, protocol ID and name);
+   * PatientPosition HFS.
+5. **SEGs on the chosen grid:**
+   * BoneHub bones: `work/bones/<SUBJ>_bones_idc.seg.nrrd` is already on the coarse grid. For the fine grid, map
+     the labels again as `12_seg_to_idc_grid.py` does.
+   * DU musculoskeletal labels: after the registration (E below).
+   * Encode with dcmqi or highdicom, reference the chosen series, and review with the `dicom-seg-review` skill.
+6. **Cryosection stages A–D, then E** (below).
+7. **Publication:**
+   * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
+   * IDC submission.
+   * Release this repository together with the data.
+8. **Smaller items:**
+   * `data/ct_headers.pkl` is a pandas pickle. For a public repository, CSV or Parquet is safer, because
+     loading a pickle can execute code.
+   * Optionally report the Slicer multi-frame ordering issue (below) to the Slicer project.
+   * The article number of Andreassen et al. 2023 is inconsistent: REPORT.md says *Sci Data* 10:12, while the
+     SEG citation in `21_dcmqi_inputs.py` says 10, 34. Check it against doi:10.1038/s41597-022-01905-2 before it
+     goes into any DICOM.
+
+### Working notes for continuing
+
+* **Environment:** `python3.14 -m venv .venv && .venv/bin/pip install -r requirements.txt`. The requirements
+  include `dicom3tools`, so `dciodvfy` and `dcentvfy` are in `.venv/bin`.
+  * `14_du_fetch.py` also needs Google Chrome; it opens a visible Chrome window.
+  * Run scripts with `.venv/bin/python -I scripts/<n>_....py` from the repository root.
+* **Local data:** `work/` is not in git; about 27 GB on 2026-11-28. Every part is reproducible with the commands
+  in REPORT.md.
+  * `dicom/`: the IDC CT series (2.0 GB). `series/`: per-series volumes (2.0 GB). `out/`: the 04 stitch.
+  * `hf/`, `hf_image/`: BoneHub. `bones/`: merged and mapped bone labels.
+  * `du/`, `msk/`: DU labels and the cryosection scan.
+  * `ctdicom/`: grid volumes, per-slice tables and the DICOM outputs (18 GB), with logs in `ctdicom/logs/`.
+    Only the coarse raw volumes are kept; rebuild the fine ones with `25`.
+* **Conventions:**
+  * Work in stages of under 30 minutes, with a short report after each.
+  * Run one subject at a time. Full-resolution label volumes take about 9 GB per process, and the fine-grid
+    multi-frame QC peaks at 14 GB.
+  * Ask before any download over a few GB.
+  * The working disk was 95–98 % full: check `df` before large outputs, and stop below 15 GB free.
+* **Slicer checks:** `29_slicer_check.py` drives a running Slicer through the slicer-skill MCP server. The user
+  starts that server in Slicer; never take over a Slicer session without asking. The script imports series
+  into Slicer's current DICOM database by reference, and removes the volumes it loads.
+
+## Whole-body CT as DICOM (since 2026-11-25)
 
 The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference it, need it as DICOM.
 
@@ -58,7 +122,8 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
 
 ### Stages (each under 30 min)
 
-1. **Done.** Setup: branch `visible-human-ct-dicom`; highdicom and dicom3tools in `.venv`.
+1. **Done.** Setup: highdicom and dicom3tools in `.venv`. This was done on a branch of the old repository; the
+   work moved here on 2026-11-28.
 2. **Done.** `25_ct_grid.py`: build both grids per subject, one subject at a time, plus a per-slice provenance CSV.
    QC: native-spacing slices are bit-identical to the source.
 
@@ -113,7 +178,8 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
    * fine: 0 for the heads, 17 HU for the VHP-F legs, and 15–29 HU (interpolation blur) for the native-0.9375 slices.
 
    The user chooses the grid; the other grid's DICOM is then deleted.
-8. REPORT.md section and the reproduce commands.
+8. **Done.** REPORT.md section "Whole-body CT as DICOM", with reproduce commands. `29_slicer_check.py` makes the
+   Slicer check reproducible.
 
 ### 3D Slicer reads a multi-frame file as if its frames run along the normal (2026-11-26)
 
@@ -138,7 +204,7 @@ had +1 along z where the data needed −1.
   about 1800 voxels at known patient coordinates are compared with the grid volume. 100 % match for all four
   single-frame series, for the ascending-z test crop, and for all four regenerated Enhanced CT files.
 
-## Then: cryosection-first
+## Cryosection-first (planned 2026-10-21; after the CT)
 
 The DU labels were drawn on the cryosections, so their natural reference image is the cryosection volume, not
 the CT. Build the DICOM around that first.

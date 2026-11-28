@@ -440,5 +440,7 @@ for s in VHP-F VHP-M; do for g in coarse fine; do
   done; done
   .venv/bin/python -I scripts/28_ct_grid_eval.py $s work/ctdicom work/dicom work/series reports 5
 done
+# with Slicer running the slicer-skill MCP server (see the script's docstring), for each series:
+.venv/bin/python -I scripts/29_slicer_check.py VHP-F coarse mf work/ctdicom /tmp/VHP-F_coarse_mf.png
 ```
 One subject at a time. The fine grid takes about 2 min to build, and its multi-frame QC peaks at 14 GB of memory.

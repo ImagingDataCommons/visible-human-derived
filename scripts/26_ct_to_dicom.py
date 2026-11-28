@@ -37,12 +37,12 @@ from vhp import SERIES, trial_context
 
 CT_IMAGE = "1.2.840.10008.5.1.4.1.1.2"
 ENHANCED_CT = "1.2.840.10008.5.1.4.1.1.2.1"
-UID_TAG = ["visible-human-ct-dicom", "v1"]   # change the version to get new UIDs
+UID_TAG = ["visible-human-ct-dicom", "v1"]   # fixed UID namespace label; change the version to get new UIDs
 MF_LAYOUT = "z-ascending"   # part of the mf UIDs: the head-first frame order of 2026-11-26 had other UIDs
 SERIES_NUMBER = {("coarse", "sf"): 1001, ("coarse", "mf"): 1002, ("fine", "sf"): 1003, ("fine", "mf"): 1004}
 # Equipment that made the derived series (General / Enhanced General Equipment)
-MANUFACTURER = "idc-investigations"
-MODEL = "visible-human/scripts/26_ct_to_dicom.py"
+MANUFACTURER = "visible-human-dicom"          # this repository; TODO: its URL once it is public
+MODEL = "scripts/26_ct_to_dicom.py"
 DEVICE_SERIAL = "0"
 INTERCEPT = -1024
 
@@ -150,7 +150,7 @@ def derivation_text(r, sp, n_series):
            f"resampled from {r.native_spacing:g} mm to {sp:g} mm in-plane ("
            + (f"Gaussian anti-alias sigma {r.sigma:g} source px, " if r.sigma > 0 else "")
            + "bilinear, rounded)")
-    return (f"Whole-body CT stitched from {n_series} 1 mm IDC CT series (visible-human 25_ct_grid.py): "
+    return (f"Whole-body CT stitched from {n_series} 1 mm IDC CT series (visible-human-dicom 25_ct_grid.py): "
             f"source NLM image {r.slice_location}, translated into the patient coordinates of the first "
             f"head-first series (new Frame of Reference) and {how}")
 
