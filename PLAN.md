@@ -27,7 +27,7 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
    * Fine copies the heads exactly. It is 3.7× larger (3.2 GB per form) and blurs the native-0.9375 slices slightly.
 2. **Delete the other grid's DICOM, commit, and regenerate the chosen grid**, so that `SoftwareVersions` names a
    real commit. The current files say `3e815a6-dirty`, a hash from the old repository.
-   * For the fine grid, run `25` first: the fine raw volumes were deleted to save disk.
+   * For the fine grid, check that `work/ctdicom/<SUBJ>_fine_ct.nrrd` exists, or run `25` first (about 2–5 min).
    * Then run `26` sf and mf, `27 --validate`, and `29` in Slicer.
    * When this repository has its public URL, set `MANUFACTURER` in `26_ct_to_dicom.py` to it.
 3. **OHIF check**, not done yet: both forms, including MPR. Use https://viewer.ohif.org/local (files stay in the
@@ -43,6 +43,8 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
      the labels again as `12_seg_to_idc_grid.py` does.
    * DU musculoskeletal labels: after the registration (E below).
    * Encode with dcmqi or highdicom, reference the chosen series, and review with the `dicom-seg-review` skill.
+   * Any SEG lattice needs Columns × Rows a multiple of 8, so that BINARY frames start on byte boundaries. Both
+     CT grids meet this. The VHP-F cryosection lattice (666 × 434) does not; see A.4.
 6. **Cryosection stages A–D, then E** (below).
 7. **Publication:**
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
@@ -68,7 +70,8 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
   * `hf/`, `hf_image/`: BoneHub. `bones/`: merged and mapped bone labels.
   * `du/`, `msk/`: DU labels and the cryosection scan.
   * `ctdicom/`: grid volumes, per-slice tables and the DICOM outputs (18 GB), with logs in `ctdicom/logs/`.
-    Only the coarse raw volumes are kept; rebuild the fine ones with `25`.
+    The raw grid volumes of both grids are there as of 2026-11-28 (fine 3.2 GB each); delete the fine ones if
+    disk is short, and rebuild them with `25`.
 * **Conventions:**
   * Work in stages of under 30 minutes, with a short report after each.
   * Run one subject at a time. Full-resolution label volumes take about 9 GB per process, and the fine-grid
@@ -129,8 +132,12 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
 
    | | Coarse 0.9375 | Fine |
    |---|---|---|
-   | VHP-F | 518 × 516 × 1734; 864 exact copies | 0.488281 mm, 996 × 991 × 1734; 209 exact |
-   | VHP-M | 522 × 552 × 1877; 1622 exact | 0.527344 mm, 929 × 982 × 1877; 231 exact |
+   | VHP-F | 518 × 516 × 1734; 864 exact copies | 0.488281 mm, 996 × 992 × 1734; 209 exact |
+   | VHP-M | 522 × 552 × 1877; 1622 exact | 0.527344 mm, 929 × 984 × 1877; 231 exact |
+
+   Columns × Rows is a multiple of 8 on every grid, so that BINARY SEG frames start on byte boundaries
+   (REPORT.md, "What is produced"). The fine grids got 1 (F) and 2 (M) rows at the posterior edge for this on
+   2026-11-28; they were 996 × 991 and 929 × 982 before.
 
    Exact copies have 0 pixel mismatches. Coarse equals the 04 stitch on every native slice. The 04 slices
    downsampled by up to 1.3× differ by about 0.5 HU on average (rounding instead of truncation). The head slices
@@ -171,6 +178,10 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
    * Sizes: coarse 0.87 GB (F) and 1.01 GB (M) per form; fine 3.19 GB per form.
    * Each run takes 1–5 min; peak memory is 14 GB (fine mf QC).
    * The Enhanced CT files were regenerated with ascending-z frame order on 2026-11-27, with new mf UIDs.
+   * The fine grids were rebuilt on 2026-11-28 with Columns × Rows a multiple of 8 (996 × 992 F, 929 × 984 M),
+     and both fine forms rewritten with new UIDs (`GRID_UID` in `26`). All checks pass again, including the new
+     frame-size check in `27`; `reports/ct_grid_eval.csv` is unchanged (log: `work/ctdicom/logs/fine_rows8.log`).
+     The Slicer check (`29`) has not been rerun on the new fine series.
 7. **Evaluation done; decision open.** `28_ct_grid_eval.py` writes `reports/ct_grid_eval.csv` and
    `reports/ct_grid_crops_<SUBJ>.png`. Round-trip RMSE against the source slices:
    * coarse: about 33–36 HU for the heads (native 0.49 and 0.53 mm), 33 HU for the VHP-F legs (0.72 mm), and 0 where the
@@ -218,6 +229,9 @@ the CT. Build the DICOM around that first.
    the IDC XC geometry from B, before anything goes to DICOM.
 3. Adapt `21_dcmqi_inputs.py` to the native lattice: per-layer labelmaps plus segment JSON, to reference the
    grayscale cryosection series of D.
+4. Frame size: VHP-F 666 × 434 has Columns × Rows = 4 (mod 8), so its BINARY SEG frames would start mid-byte.
+   Add 2 rows (434 → 436) or 2 columns (666 → 668) of padding, the same to the gray stack, the RGB volume and
+   the labels, before anything goes to DICOM. VHP-M 1360 × 843 is a multiple of 8 already.
 
 ### B. Match the IDC XC slices to the DU stack
 

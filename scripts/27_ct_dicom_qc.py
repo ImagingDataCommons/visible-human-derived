@@ -3,6 +3,8 @@
     27_ct_dicom_qc.py <VHP-F|VHP-M> <coarse|fine> <sf|mf> <ctdicom dir> <headers.pkl>
                       [--crop k0:k1] [--validate <dicom dir> <reports dir>]
 
+* frame size: Rows and Columns equal the grid, and Rows x Columns is a multiple of 8, so that
+  the frames of a BINARY SEG on this grid start on byte boundaries (25_ct_grid.py).
 * readback: sf with SimpleITK ImageSeriesReader (GDCM), mf with highdicom get_volume() and with
   SimpleITK; HU voxels must equal the NRRD, and origin, spacing and direction must match.
   Volumes are compared in chunks, so a fine-grid volume (3.4 GB) fits in memory.
@@ -71,6 +73,10 @@ hdr = hdr[hdr.SeriesInstanceUID.isin(SERIES[a.subj])]
 sop_of_sl = dict(zip(hdr.SliceLocation.astype(float).astype(int), hdr.SOPInstanceUID))
 sl0 = min(sop_of_sl)
 expect = vol[k0:k1]
+
+h0 = pydicom.dcmread(files[0], stop_before_pixels=True)
+check("frame size", (h0.Rows, h0.Columns) == vol.shape[1:] and h0.Rows * h0.Columns % 8 == 0,
+      f"{h0.Columns} x {h0.Rows} = {h0.Rows * h0.Columns} pixels, mod 8 = {h0.Rows * h0.Columns % 8}")
 
 if a.form == "sf":
     check("instances", len(files) == k1 - k0, f"{len(files)} files")

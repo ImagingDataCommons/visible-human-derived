@@ -11,7 +11,10 @@ mm translations, so the coarse and fine grids lie in one patient space.
 * coarse: 0.9375 mm, the 04_stitch.py grid itself (origin and size asserted equal).
 * fine:   the finest native in-plane spacing of the subject (VHP-F 0.488 mm, VHP-M 0.527 mm),
           covering the same field, with the origin chosen so that the slices of that spacing
-          fall exactly on source pixels.
+          fall exactly on source pixels; then rows are added at the posterior edge until
+          Columns x Rows is a multiple of 8 (VHP-F 996 x 991 -> 992, VHP-M 929 x 982 -> 984),
+          so that the frames of a BINARY SEG on this grid start on byte boundaries.
+Both grids have Columns x Rows a multiple of 8 (asserted).
 
 Every source slice is resampled once. When the grid is coarser than the slice (factor
 f = grid / native > 1), it is first smoothed with a Gaussian of sigma = (f - 1) / 2 source
@@ -103,6 +106,12 @@ else:
     Y0 = ay - math.ceil((ay - lo[1]) / sp - 1e-9) * sp
     nx = math.ceil((hi[0] - X0) / sp - 1e-9) + 1
     ny = math.ceil((hi[1] - Y0) / sp - 1e-9) + 1
+    # rows added at the posterior edge (origin unchanged) until a frame is a whole number of bytes
+    # in a BINARY SEG: PS3.5 8.1.1 packs 1-bit frames with no padding between them, and readers
+    # have mishandled frames that start mid-byte (dcmqi issue 341; DCMTK fixes 2018, 2021, 2026)
+    while nx * ny % 8:
+        ny += 1
+assert nx * ny % 8 == 0, (nx, ny)   # the coarse grid (04_stitch.py) already meets it
 print(f"{subj} {grid}: spacing {sp} mm, {nx} x {ny} x {nz}, origin ({X0}, {Y0}, {g['z0']}), "
       f"{nx * ny * nz * 2 / 2**30:.2f} GiB", flush=True)
 

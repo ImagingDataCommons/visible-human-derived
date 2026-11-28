@@ -39,6 +39,9 @@ CT_IMAGE = "1.2.840.10008.5.1.4.1.1.2"
 ENHANCED_CT = "1.2.840.10008.5.1.4.1.1.2.1"
 UID_TAG = ["visible-human-ct-dicom", "v1"]   # fixed UID namespace label; change the version to get new UIDs
 MF_LAYOUT = "z-ascending"   # part of the mf UIDs: the head-first frame order of 2026-11-26 had other UIDs
+# part of the series/instance UIDs: the fine grids before 2026-11-28 had Columns x Rows not a multiple
+# of 8 (996 x 991, 929 x 982) and other UIDs; the coarse UIDs are unchanged
+GRID_UID = {"coarse": "coarse", "fine": "fine-rows-to-8"}
 SERIES_NUMBER = {("coarse", "sf"): 1001, ("coarse", "mf"): 1002, ("fine", "sf"): 1003, ("fine", "mf"): 1004}
 # Equipment that made the derived series (General / Enhanced General Equipment)
 MANUFACTURER = "visible-human-dicom"          # this repository; TODO: its URL once it is public
@@ -210,11 +213,11 @@ def ct_acquisition(ds, r):
 
 
 def write_sf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, now):
-    series_uid = uid(subj, grid, "sf", crop_tag, "series")
+    series_uid = uid(subj, GRID_UID[grid], "sf", crop_tag, "series")
     for r in sl.itertuples():
         k = int(r.k)
         ds = base_dataset(ref, subj, grid, "sf", CT_IMAGE, series_uid, n_series, sp, now, crop_tag)
-        ds.SOPInstanceUID = uid(subj, grid, "sf", crop_tag, "instance", k)
+        ds.SOPInstanceUID = uid(subj, GRID_UID[grid], "sf", crop_tag, "instance", k)
         ds.file_meta.MediaStorageSOPClassUID = CT_IMAGE
         ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
         # General Image
@@ -288,9 +291,9 @@ def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
     Functional groups whose content is the same for every frame are written once, in the shared
     group; the others per frame. Frame Type Value 4 is NONE for frames copied without
     interpolation and RESAMPLED otherwise; image-level Image Type is MIXED where frames differ."""
-    series_uid = uid(subj, grid, "mf", MF_LAYOUT, crop_tag, "series")
+    series_uid = uid(subj, GRID_UID[grid], "mf", MF_LAYOUT, crop_tag, "series")
     ds = base_dataset(ref, subj, grid, "mf", ENHANCED_CT, series_uid, n_series, sp, now, crop_tag)
-    ds.SOPInstanceUID = uid(subj, grid, "mf", MF_LAYOUT, crop_tag, "instance")
+    ds.SOPInstanceUID = uid(subj, GRID_UID[grid], "mf", MF_LAYOUT, crop_tag, "instance")
     ds.file_meta.MediaStorageSOPClassUID = ENHANCED_CT
     ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
     rows = list(sl.sort_values("k", ascending=False).itertuples())   # ascending z = descending k
@@ -356,7 +359,7 @@ def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
     ds.InstanceNumber = 1
     ds.ContentDate, ds.ContentTime = ds.InstanceCreationDate, ds.InstanceCreationTime
     ds.NumberOfFrames = n
-    dim_uid = uid(subj, grid, "mf", MF_LAYOUT, crop_tag, "dimension")
+    dim_uid = uid(subj, GRID_UID[grid], "mf", MF_LAYOUT, crop_tag, "dimension")
     ds.DimensionOrganizationSequence = seq(ds_item(DimensionOrganizationUID=dim_uid))
     ds.DimensionOrganizationType = "3D"
     ds.DimensionIndexSequence = Sequence([

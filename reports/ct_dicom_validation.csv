@@ -15,22 +15,6 @@ VHP-F,coarse,sf,dcentvfy+sources,Warning - Attribute present in one instance but
 VHP-F,coarse,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1734
 VHP-F,coarse,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1734
 VHP-F,coarse,sf,dciodvfy,(no messages),0
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient>,1
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1
-VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1
-VHP-F,fine,mf,dciodvfy,(no messages),0
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1734
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1734
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1734
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient>,1734
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1734
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1734
-VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1734
-VHP-F,fine,sf,dciodvfy,(no messages),0
 VHP-M,coarse,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1
 VHP-M,coarse,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1
 VHP-M,coarse,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1
@@ -47,14 +31,23 @@ VHP-M,coarse,sf,dcentvfy+sources,Warning - Attribute present in one instance but
 VHP-M,coarse,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1877
 VHP-M,coarse,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1877
 VHP-M,coarse,sf,dciodvfy,(no messages),0
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient>,1
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1
-VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1
-VHP-M,fine,mf,dciodvfy,(no messages),0
+VHP-F,fine,sf,dciodvfy,(no messages),0
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1734
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1734
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1734
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient>,1734
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1734
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1734
+VHP-F,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1734
+VHP-F,fine,mf,dciodvfy,(no messages),0
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient>,1
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1
+VHP-F,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1
+VHP-M,fine,sf,dciodvfy,(no messages),0
 VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1877
 VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1877
 VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1877
@@ -62,4 +55,11 @@ VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but n
 VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1877
 VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1877
 VHP-M,fine,sf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1877
-VHP-M,fine,sf,dciodvfy,(no messages),0
+VHP-M,fine,mf,dciodvfy,(no messages),0
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient>,1
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient>,1
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient>,1
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient>,1
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient>,1
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient>,1
+VHP-M,fine,mf,dcentvfy+sources,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient>,1

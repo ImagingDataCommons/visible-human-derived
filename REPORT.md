@@ -321,12 +321,19 @@ it can be published in IDC and segmentations can reference it. Scripts `25`–`2
 | Subject | Grid | Size (x × y × z) | Slices copied exactly | Single-frame (series 1001 / 1003) | Enhanced CT (series 1002 / 1004) |
 |---|---|---|---|---|---|
 | VHP-F | coarse, 0.9375 mm | 518 × 516 × 1734 | 864 | 1734 files, 0.87 GB | 1 file, 0.87 GB |
-| VHP-F | fine, 0.488281 mm | 996 × 991 × 1734 | 209 | 1734 files, 3.19 GB | 1 file, 3.19 GB |
+| VHP-F | fine, 0.488281 mm | 996 × 992 × 1734 | 209 | 1734 files, 3.19 GB | 1 file, 3.19 GB |
 | VHP-M | coarse, 0.9375 mm | 522 × 552 × 1877 | 1622 | 1877 files, 1.01 GB | 1 file, 1.01 GB |
-| VHP-M | fine, 0.527344 mm | 929 × 982 × 1877 | 231 | 1877 files, 3.19 GB | 1 file, 3.19 GB |
+| VHP-M | fine, 0.527344 mm | 929 × 984 × 1877 | 231 | 1877 files, 3.20 GB | 1 file, 3.20 GB |
 
 Slice spacing is 1 mm everywhere, and the slices run from the vertex to the toes. The fine spacing is the
 finest native pixel spacing of the subject (the head series), as written in the source PixelSpacing.
+
+Every grid has Columns × Rows a multiple of 8, so that each frame of a BINARY segmentation on it is a whole
+number of bytes. DICOM packs 1-bit frames back to back with no padding between them (PS3.5 8.1.1), and readers
+have repeatedly mishandled frames that start mid-byte: DCMTK, and with it dcmqi and 3D Slicer, was fixed for
+encoding in 2018, for decoding in 2021, and again in 2026 ([dcmqi issue 341](https://github.com/QIICR/dcmqi/issues/341)).
+The coarse grids already met this. The fine grids, at first 996 × 991 (F) and 929 × 982 (M), have rows added at the
+posterior edge (1 for F, 2 for M) with the origin unchanged, so the exact copies are unaffected. `27` checks it.
 
 ## Resampling (`25_ct_grid.py`)
 
