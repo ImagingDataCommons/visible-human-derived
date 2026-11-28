@@ -181,7 +181,8 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
    * The fine grids were rebuilt on 2026-11-28 with Columns × Rows a multiple of 8 (996 × 992 F, 929 × 984 M),
      and both fine forms rewritten with new UIDs (`GRID_UID` in `26`). All checks pass again, including the new
      frame-size check in `27`; `reports/ct_grid_eval.csv` is unchanged (log: `work/ctdicom/logs/fine_rows8.log`).
-     The Slicer check (`29`) has not been rerun on the new fine series.
+     `29` in Slicer 5.12.4: all four fine series load at 996 × 992 × 1734 and 929 × 984 × 1877 with no parent
+     transform, and 100 % of the sampled voxels match (log: `work/ctdicom/logs/slicer_fine_rows8.log`).
 7. **Evaluation done; decision open.** `28_ct_grid_eval.py` writes `reports/ct_grid_eval.csv` and
    `reports/ct_grid_crops_<SUBJ>.png`. Round-trip RMSE against the source slices:
    * coarse: about 33–36 HU for the heads (native 0.49 and 0.53 mm), 33 HU for the VHP-F legs (0.72 mm), and 0 where the
