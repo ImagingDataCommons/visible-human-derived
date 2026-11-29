@@ -18,7 +18,7 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | DU labels on the CT grids and their DICOM SEG inputs (`19`–`21`) | outputs are stale; regenerate after the registration is settled |
 | Whole-body CT as DICOM: single-frame CT and Enhanced CT, coarse and fine grids (`25`–`29`) | **converted and validated; grid choice open** |
 | IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M is mapped exactly; VHP-F is mapped exactly above the knee; the VHP-F lower legs (below the full-colour gap) are not. See "Cryosection-first", B |
-| Downsampled colour cryosection volumes as DICOM, released with the CT | **next; planned 2026-11-28, not started**. See "Downsampled colour cryosections as DICOM" |
+| Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
 
 **Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
 segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
@@ -248,6 +248,19 @@ they are: no realignment and nothing from DU.
   * IDC 1977.67 (InstanceNumber 19772) is all black.
   * DU blanked SL ≈ 1970.33–1978.33 and ≈ 2100, so there may be more bad images there. The downsampling run
     must detect black or bad slices, and the report must list them.
+* **The black photos are black at NLM too (checked 2026-11-28).** NLM serves the originals as
+  `https://data.lhncbc.nlm.nih.gov/public/Visible-Human/Female-Images/Fullcolor/fullbody/avf<mm><a|b|c>.raw.Z`
+  (listing saved as `work/cryo/nlm_female_fullcolor_listing.csv`).
+  * The NLM listing has exactly the 5186 files IDC has; the gap (2328c, 2329a, 2329b) is absent at NLM too.
+  * 21 NLM files are 5454 bytes, the compressed size of an all-zero frame: avf1492b–avf1497b (16),
+    avf1977c–avf1978b (3) and avf2329c–avf2330a (2). Decompressed, avf1977c and avf2329c are 7,471,104 zero bytes.
+  * The NLM `avf1977b.raw` is byte-identical to the IDC PixelData of InstanceNumber 19771 (planar RGB).
+  * So IDC reproduces NLM exactly, black frames included.
+  * In the 1 mm VHP-F volume, mm 1493–1496 and 2329 are black slices that reference their black photos, and
+    mm 1492, 1497, 1977, 1978, 2328 and 2330 average fewer than 3 photos.
+  * VHP-M (`Male-Images/Fullcolor/fullbody/a_vm<mm>.raw.Z`, listing in
+    `work/cryo/nlm_male_fullcolor_listing.csv`): the same 1878 files as IDC. 12 are 5454 bytes: a_vm2424–a_vm2435,
+    12 consecutive mm in the lower legs. They are black slices in the VHP-M volume.
 * **Orientation, checked anatomically on 2026-11-28** (`work/cryo/qc/orientation_check.png`, both subjects):
   * The spine is at the top of the image, the heart below it and right of centre, and the handwritten slice
     labels read normally.
@@ -271,7 +284,20 @@ they are: no realignment and nothing from DU.
     into runs under 30 min, and make the run resumable.
 * **Disk:** 52 GB free on 2026-11-28.
 
-### Open decisions (ask the user before writing code)
+### Decisions (user, 2026-11-28)
+
+* **Resolution:** 1 mm, a 3 × 3 block average of the source pixels. The grid is 680 × 405: source columns
+  0–2039 and rows 0–1214, dropping 8 columns and 1 row of camera frame at the right and bottom edges, so that
+  Columns × Rows is a multiple of 8 for any later SEG. Pixel spacing is 1.0 mm (F) and 0.99 mm (M).
+  * The output pixel (0, 0) is centred on source pixel (1, 1), so IPP = (+ps, −ps, z).
+* **VHP-F z:** the photos of each NLM mm (a, b, c; SL = mm + j/3) are averaged into one slice at
+  z = −(mm + 1/3). Black or missing photos are left out, and the count is recorded per slice. VHP-M:
+  one slice per photo, at z = −SL.
+* **DICOM:** both forms, single-frame SC Image and multi-frame True Color SC, as for the CT.
+* **Frame of Reference and study:** the source XC series' own.
+* **Field of view:** the full photographic field (my default, not asked).
+
+### Open decisions (as proposed before the user chose; kept for the record)
 
 1. **Resolution.**
    * Recommended: 1 mm, as a 3 × 3 block average, with VHP-F's three photos per mm combined into one slice.
@@ -300,6 +326,33 @@ they are: no realignment and nothing from DU.
    * new SeriesNumbers.
 6. **Field of view.** Recommended: keep the full photographic field, including the gray scale and the label
    tag. Cropping to the ice block would roughly halve the size.
+
+### Progress (2026-11-28)
+
+* **`33_xc_downsample.py`, `34_xc_to_dicom.py` and `35_xc_dicom_qc.py` are written.** The test crops (VHP-F
+  974–979 and 1326–1329, with black photos and an all-black mm) pass.
+* **VHP-M is done:**
+  * the volume took 15.7 min and 13.7 GB streamed;
+  * all 39 sample slices equal a direct 3 × 3 mean;
+  * the black slices are exactly the NLM 5454-byte photos;
+  * sf (1.5 GB) and mf (1.4 GB) pass `35 --validate`: dciodvfy 0 errors and 0 warnings, and dcentvfy only
+    the 7 Clinical Trial warnings.
+* **VHP-F is done:**
+  * the volume took 20.1 + 19.3 min and 38 GB streamed;
+  * two complete mm triples equal a direct mean;
+  * the 21 black photos left out are exactly the NLM 5454-byte files, and the black slices are mm 1493–1496
+    and 2329;
+  * sf and mf (1.3 GB each) pass `35 --validate`: dciodvfy 0 errors, with StudyDate and StudyTime empty as
+    in the source, and dcentvfy only the Clinical Trial warnings.
+* **Still to do:**
+  * commit, then regenerate all four series so that `SoftwareVersions` names a clean commit (it says
+    `270657d-dirty` now) and re-run `35 --validate`;
+  * Slicer check (ask the user to start the slicer-skill MCP server; the multi-frame frame order runs
+    superior → inferior here, the opposite of the CT);
+  * OHIF check;
+* **A fact for the multi-frame layout:** with IOP (1,0,0, 0,−1,0) the normal is (0,0,−1), so "along the
+  normal" means frame 1 is the most superior slice. Storing frames in ascending z, as for the CT, would have
+  shown upside down in Slicer.
 
 ### Stages (each under 30 min)
 

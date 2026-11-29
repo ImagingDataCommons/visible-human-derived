@@ -10,10 +10,13 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
 * **Segmentations**, to be encoded as DICOM SEG on that CT:
   * 142–143 bones per subject from [BoneHub/visible-human-3d-models](https://huggingface.co/datasets/BoneHub/visible-human-3d-models);
   * the lower-limb musculoskeletal labels of the University of Denver (Andreassen et al. 2023, *Sci Data*).
-* **Planned:** the cryosection images as volumes with geometry, with the musculoskeletal labels on them.
+* **Colour cryosection volumes** of both subjects at 1 mm, made from the IDC full-colour cryosection photographs
+  (3 × 3 block mean; VHP-F's three photos per mm averaged), written as Secondary Capture DICOM, both single-frame
+  and multi-frame True Color, in the cryosection study and Frame of Reference of the source photographs.
+* **Postponed:** the University of Denver cryosection volume, with the musculoskeletal labels on it.
 
 **Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated, and the
-choice between two in-plane grids is open. See [PLAN.md](PLAN.md) for the status and next steps, and
+choice between two in-plane grids is open. The colour cryosection volumes are converted and validated; viewer checks remain. See [PLAN.md](PLAN.md) for the status and next steps, and
 [REPORT.md](REPORT.md) for methods, findings and measurements.
 
 The derived dataset will be published on Zenodo under the concept DOI
@@ -24,7 +27,7 @@ be ingested into IDC. This repository will be released with it.
 
 | Source | Used for | License |
 |---|---|---|
-| IDC `nlm_visible_human_project`: CT, and cryosection (XC) series | the CT volumes; the cryosection plan | NLM Terms and Conditions, May 21, 2019 |
+| IDC `nlm_visible_human_project`: CT, and cryosection (XC) series | the CT volumes; the colour cryosection volumes | NLM Terms and Conditions, May 21, 2019 |
 | BoneHub, `visible-human-3d-models` (doi:10.57967/hf/10464) | bone labelmaps | CC BY 4.0 |
 | University of Denver, Visible Human musculoskeletal models (doi:10.56902/COB.vh.2022.0); Andreassen et al., *Sci Data* (2023), doi:10.1038/s41597-022-01905-2 | lower-limb bone, muscle, cartilage and ligament labels, and the aligned cryosection volume | CC BY 4.0 |
 
@@ -39,6 +42,8 @@ the data above, and `data/ct_headers.pkl` holds the DICOM header values of the I
 | `scripts/05`–`13` | BoneHub bone labels: merge, verify, compare with the IDC CT, map onto the stitched CT |
 | `scripts/14`–`24` | University of Denver labels: fetch, code (SNOMED CT), merge, verify, register to the CT (paused) |
 | `scripts/25`–`29` | Whole-body CT as DICOM: grids, writer, validation, grid comparison, check in 3D Slicer |
+| `scripts/30`–`32` | IDC cryosection (XC) headers, samples, and matching them to the DU cryosection stack (paused) |
+| `scripts/33`–`35` | Colour cryosections as DICOM: 1 mm volume, writer, validation |
 | `scripts/vhp.py` | Shared helpers: series list, stitch geometry, dataset DOI, Clinical Trial attributes |
 | `reports/` | QC tables (CSV) and figures |
 | `PLAN.md`, `REPORT.md` | Plan and status; methods and results |

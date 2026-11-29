@@ -451,3 +451,105 @@ done
 .venv/bin/python -I scripts/29_slicer_check.py VHP-F coarse mf work/ctdicom /tmp/VHP-F_coarse_mf.png
 ```
 One subject at a time. The fine grid takes about 2 min to build, and its multi-frame QC peaks at 14 GB of memory.
+
+# Colour cryosections as DICOM (2026-11)
+
+A downsampled colour volume of each subject, made from the IDC cryosection photographs as they are, to be
+published with the whole-body CT. Scripts `30`, `31`, `33`–`35`; volumes in `work/cryo/`, DICOM in
+`work/xcdicom/` (not in git); validation counts in `reports/xc_dicom_validation_*.csv`.
+
+## Source
+
+IDC `nlm_visible_human_project`, Modality XC, series "Fullcolor - direct digital": VHP-F 5186 photos, VHP-M
+1878. Every photo is 2048 × 1216 RGB, uncompressed SC Image (`30_xc_headers.py` reads all headers with range
+requests).
+* **Spacing:** pixels are 0.3333 mm (F) and 0.33 mm (M). Photos are 0.3333 mm apart for F (three per NLM mm,
+  `avf<mm>a|b|c`) and 1 mm apart for M.
+* **Geometry:** IOP (1,0,0, 0,−1,0), IPP (0, 0, −SliceLocation), one Frame of Reference per series.
+* **The orientation was checked anatomically:** spine at the top of the image, heart below and to the right of
+  centre, slice tags legible. So rows run toward the patient's left and columns toward anterior, and the
+  normal points inferior.
+* **No in-plane alignment:** IPP x and y are 0 on every photo. The sections show known offsets between blocks
+  of the body (University of Denver corrected them for their segmentations; Andreassen et al. 2023), and
+  these volumes keep them.
+
+**IDC reproduces the NLM originals exactly** (`https://data.lhncbc.nlm.nih.gov/public/Visible-Human/{Female,Male}-Images/Fullcolor/fullbody/`):
+* **Same files:** NLM has the same files as IDC (5186 F, 1878 M).
+* **Missing photos:** VHP-F lacks 2328c, 2329a and 2329b at NLM as in IDC.
+* **Byte-identical:** the NLM `avf1977b.raw` equals the IDC PixelData of that photo byte for byte.
+* **Black photos:** the photos that are black in IDC are black at NLM: all-zero frames, 5454 bytes as `.raw.Z`.
+  * VHP-F, 21 photos: avf1492b–avf1497b, avf1977c–avf1978b, avf2329c–avf2330a.
+  * VHP-M, 12 photos: a_vm2424–a_vm2435.
+
+## What is produced (`33_xc_downsample.py`)
+
+| Subject | Size (x × y × z) | Pixel | Slices | Black slices | Single-frame (series 1101) | Multi-frame (series 1102) |
+|---|---|---|---|---|---|---|
+| VHP-F | 680 × 405 × 1730 | 1.0 mm | 1001–2730 + 1/3, 1 mm | mm 1493–1496, 2329 | 1730 files, 1.3 GB | 1 file, 1.3 GB |
+| VHP-M | 680 × 405 × 1878 | 0.99 mm | 1001–2878, 1 mm | mm 2424–2435 | 1878 files, 1.5 GB | 1 file, 1.4 GB |
+
+* **In-plane:** each output pixel is the mean of a 3 × 3 block of source pixels, rounded to uint8. The
+  output covers source columns 0–2039 and rows 0–1214: 8 columns and 1 row of camera frame are dropped, so that
+  Columns × Rows is a multiple of 8, as on the CT grids. The output pixel (0, 0) is centred on source pixel (1, 1).
+* **VHP-F slices:** each slice is the mean of the photos of one NLM mm, placed at the middle photo
+  (SL = mm + 1/3). Black photos are left out of the mean, and a mm whose photos are all black gives a black
+  slice. Fewer than three photos are averaged at mm 1492, 1497, 1977, 1978, 2328, 2330 and 2730 (the series
+  ends after 2730b).
+* **VHP-M slices:** one slice per photo.
+* **Provenance:** `<SUBJ>_xc_rgb_1mm_slices.csv` lists, per slice, the photos used and the black photos left out.
+* **Streaming:** the photos are streamed from the IDC bucket and not kept: 13.7 GB (M) and 37.9 GB (F), about
+  15 MB/s, 16 min (M) and 40 min (F, in two runs with `--mm`). The run is resumable.
+* **Check:** every slice of the local sample (39 M photos) equals a direct 3 × 3 mean exactly, and so do two
+  complete VHP-F triples (mm 1601 and 2201), as the mean of 3 photos × 3 × 3 pixels.
+* **Black photos:** the photos left out as black are exactly the NLM all-zero files (21 F, 12 M).
+
+## DICOM content (`34_xc_to_dicom.py`)
+
+* **sf:** Secondary Capture Image Storage, one instance per slice.
+  * Image Plane module and Frame of Reference.
+  * Source Image Sequence: the photos of that slice.
+* **mf:** Multi-frame True Color Secondary Capture, one instance.
+  * Pixel Measures, Plane Position (Patient) and Plane Orientation (Patient) functional groups, the only ones
+    PS3.3 A.8.5.4 allows. Also FrameIncrementPointer → Slice Location Vector.
+  * Frames run along the normal of the image plane, as Slicer needs. With this IOP the normal points to the
+    feet, so frame 1 is the most superior slice, the opposite of the Enhanced CT.
+  * The functional groups cannot hold per-frame source references, so the image-level Source Image Sequence
+    lists all source photos in frame order. A frame's sources are also the photos at its position in the
+    shared Frame of Reference.
+* **Both forms:**
+  * Modality XC, ImageType `DERIVED\SECONDARY`, PatientOrientation `L\A`, ConversionType WSD.
+  * Derivation codes: 113085 *Spatial resampling*, plus 113049 *Pixel by pixel mean* where photos were averaged.
+  * The study, Frame of Reference and PositionReferenceIndicator (`VERTEX_IS_1001`) are those of the IDC
+    full-colour series, because nothing was registered or moved.
+  * The dataset DOI and Clinical Trial Subject module are as for the CT.
+  * RGB, 8 bit, pixel-interleaved, uncompressed: the multi-frame Pixel Data is 1.4–1.6 GB, under the 32-bit
+    length limit.
+
+## Validation (`35_xc_dicom_qc.py --validate`)
+
+* **Readback:** pydicom and SimpleITK (GDCM) read back the volume voxel for voxel. Every slice or frame sits at
+  its IPP, and SimpleITK's physical points match the IPP and in-plane axes.
+* **Source references:** they are as `33` recorded them.
+* **dciodvfy `-new`:**
+  * VHP-M: 0 errors and 0 warnings.
+  * VHP-F: 0 errors, plus warnings that StudyDate and StudyTime are empty, which they also are in the source.
+* **dcentvfy**, with a sample of the source photos:
+  * no errors;
+  * the 7 Patient-level Clinical Trial warnings, as for the CT;
+  * the references dcentvfy cannot resolve, because the sources are not kept, are each checked to be
+    instances of the IDC series.
+
+## Reproduce
+
+```
+.venv/bin/python -I scripts/30_xc_headers.py work/cryo                  # all XC headers, about 2 min
+.venv/bin/python -I scripts/31_xc_sample.py work/cryo VHP-M 50          # local sample, used for checks
+.venv/bin/python -I scripts/31_xc_sample.py work/cryo VHP-F 100
+for s in VHP-M VHP-F; do
+  .venv/bin/python -I scripts/33_xc_downsample.py work/cryo $s          # 16 min (M), 40 min (F); resumable
+  for f in sf mf; do
+    .venv/bin/python -I scripts/34_xc_to_dicom.py $s $f work/cryo work/xcdicom
+    .venv/bin/python -I scripts/35_xc_dicom_qc.py $s $f work/cryo work/xcdicom --validate reports
+  done
+done
+```
