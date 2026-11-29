@@ -13,6 +13,10 @@ come too fast, so requests are paced and retried.
 Output: <out>/<F|M>/<path inside the zip>, e.g.
   F/Original Segmentation Masks and Aligned Scans-Slicer/Combined/VHF_Left_Segmentation.seg.nrrd
 
+With --list it downloads no members: it reads each package's link text on the item page and its zip
+central directory, and writes <out>/packages_<F|M>.txt (members per folder, with sizes, and the
+first and last members of each folder).
+
 Needs `pip install playwright` and Google Chrome; a Chrome window opens while it runs."""
 import asyncio
 import base64
@@ -36,6 +40,9 @@ WANT = [
 ]
 # with --scan: also the aligned cryosection volume the labels were drawn on (0.7 / 0.9 GB), and the
 # rest of DU's own Slicer scene for it (the scan is repeated in the Left and Right folders; not fetched)
+if "--get" in sys.argv:   # --get <F|M> <package index> <member regex>: any other members
+    i = sys.argv.index("--get")
+    WANT = [(sys.argv[i + 1], int(sys.argv[i + 2]), sys.argv[i + 3])]
 if "--scan" in sys.argv:
     WANT += [
         ("F", 8, rf"^{SLICER}/Combined/(VHF_combined_Full_VHF_Scan\.nrrd|VHF_Full\.mrml|VHF_Both_Segmentation-label_ColorTable\.ctbl)$"),
@@ -88,6 +95,19 @@ def members(cdir):
         k += 46 + fl + el + cl
 
 
+async def central_directory(page, u):
+    """The zip central directory of u, and the zip size."""
+    _, size = await rng(page, u, 0, 0)
+    tail, _ = await rng(page, u, max(0, size - 65600), size - 1)
+    i = tail.rfind(b"PK\x05\x06")
+    cdoff = struct.unpack("<I", tail[i + 16:i + 20])[0]
+    if cdoff == 0xFFFFFFFF:
+        j = tail.rfind(b"PK\x06\x06")
+        cdoff = struct.unpack("<Q", tail[j + 48:j + 56])[0]
+    cdir, _ = await rng(page, u, cdoff, size - 1)
+    return cdir, size
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="chrome", headless=False,
@@ -104,16 +124,34 @@ async def main():
         await (await dl.value).cancel()
         await page.goto("https://digitalcommons.du.edu/visiblehuman/1/", wait_until="domcontentloaded")
 
+        if "--list" in sys.argv:
+            for s, (item, _) in ARTICLE.items():
+                await page.goto(f"https://digitalcommons.du.edu/visiblehuman/{item}/", wait_until="domcontentloaded")
+                links = await page.eval_on_selector_all(
+                    'a[href*="type=additional"]', "els => els.map(e => [e.href, e.textContent.trim()])")
+                lines = []
+                for href, text in links:
+                    n = int(re.search(r"filename=(\d+)", href).group(1))
+                    cdir, size = await central_directory(page, url(s, n))
+                    mem = [m for m in members(cdir) if not m[0].endswith("/")]
+                    lines.append(f"== package {n}: {text!r}, {size / 1e9:.2f} GB, {len(mem)} members")
+                    print(s, lines[-1], flush=True)
+                    folders = {}
+                    for name, usz, csz, lho in mem:
+                        folders.setdefault(os.path.dirname(name), []).append((name, usz))
+                    for d, fs in sorted(folders.items()):
+                        lines.append(f"   {d or '.'}: {len(fs)} files, {sum(z for _, z in fs) / 1e6:.1f} MB")
+                        for name, usz in (fs if len(fs) <= 6 else fs[:3] + [("...", 0)] + fs[-2:]):
+                            lines.append(f"      {os.path.basename(name)}  {usz}")
+                with open(os.path.join(out, f"packages_{s}.txt"), "w") as f:
+                    f.write("\n".join(lines) + "\n")
+                print("\n".join(lines), flush=True)
+            await browser.close()
+            return
+
         for s, n, pattern in WANT:
             u = url(s, n)
-            _, size = await rng(page, u, 0, 0)
-            tail, _ = await rng(page, u, max(0, size - 65600), size - 1)
-            i = tail.rfind(b"PK\x05\x06")
-            cdoff = struct.unpack("<I", tail[i + 16:i + 20])[0]
-            if cdoff == 0xFFFFFFFF:
-                j = tail.rfind(b"PK\x06\x06")
-                cdoff = struct.unpack("<Q", tail[j + 48:j + 56])[0]
-            cdir, _ = await rng(page, u, cdoff, size - 1)
+            cdir, size = await central_directory(page, u)
             for name, usz, csz, lho in members(cdir):
                 if name.endswith("/") or not re.search(pattern, name):
                     continue

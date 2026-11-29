@@ -229,7 +229,7 @@ https://viewer.imaging.datacommons.cancer.gov/v3/viewer/?StudyInstanceUIDs=1.3.6
 
 # University of Denver musculoskeletal labels (work in progress)
 
-Andreassen et al. 2023, *Sci Data* 10:12, https://doi.org/10.1038/s41597-022-01905-2; data
+Andreassen et al. 2023, *Sci Data* 10:34, https://doi.org/10.1038/s41597-022-01905-2; data
 https://doi.org/10.56902/COB.vh.2022.0 (https://digitalcommons.du.edu/visiblehuman/), CC BY 4.0.
 They cover the lower limbs and pelvis of both subjects: 28 bones, 76 muscles, 16 cartilages, 8 ligaments
 and 2 fat compartments per subject (left and right counted separately). They were drawn in ScanIP

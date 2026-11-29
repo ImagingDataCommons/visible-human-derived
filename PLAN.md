@@ -17,6 +17,13 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | DU labels → CT registration (`18`, `22`–`24`) | **paused**. The per-part label fit is best so far (Dice median 0.91 F / 0.93 M), but it still needs a label-free check |
 | DU labels on the CT grids and their DICOM SEG inputs (`19`–`21`) | outputs are stale; regenerate after the registration is settled |
 | Whole-body CT as DICOM: single-frame CT and Enhanced CT, coarse and fine grids (`25`–`29`) | **converted and validated; grid choice open** |
+| IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M is mapped exactly; VHP-F is mapped exactly above the knee; the VHP-F lower legs (below the full-colour gap) are not. See "Cryosection-first", B |
+| Downsampled colour cryosection volumes as DICOM, released with the CT | **next; planned 2026-11-28, not started**. See "Downsampled colour cryosections as DICOM" |
+
+**Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
+segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
+the first release is a downsampled colour volume per subject, made from the IDC full-colour series as they are
+(no realignment), written as DICOM and released together with the whole-body CT.
 
 ### Next steps, in order
 
@@ -38,25 +45,27 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
    * the UID root, which is pydicom's `1.2.826.0.1.3680043.8.498`;
    * the Clinical Trial Subject values (sponsor, protocol ID and name);
    * PatientPosition HFS.
-5. **SEGs on the chosen grid:**
+5. **Downsampled colour cryosections as DICOM** (section below): settle the open decisions with the user,
+   then the stages listed there. They are independent of the CT grid choice.
+6. **SEGs on the chosen grid:**
    * BoneHub bones: `work/bones/<SUBJ>_bones_idc.seg.nrrd` is already on the coarse grid. For the fine grid, map
      the labels again as `12_seg_to_idc_grid.py` does.
-   * DU musculoskeletal labels: after the registration (E below).
+   * Whether BoneHub SEGs go into the first release was not discussed on 2026-11-28; ask.
+   * DU musculoskeletal labels: postponed (they need the registration, E below).
    * Encode with dcmqi or highdicom, reference the chosen series, and review with the `dicom-seg-review` skill.
    * Any SEG lattice needs Columns × Rows a multiple of 8, so that BINARY frames start on byte boundaries. Both
      CT grids meet this. The VHP-F cryosection lattice (666 × 434) does not; see A.4.
-6. **Cryosection stages A–D, then E** (below).
-7. **Publication:**
+7. **Postponed:** Cryosection-first stages A–D, then E (below).
+8. **Publication** (the CT and the downsampled colour cryosections together):
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
    * IDC submission.
    * Release this repository together with the data.
-8. **Smaller items:**
+9. **Smaller items:**
    * `data/ct_headers.pkl` is a pandas pickle. For a public repository, CSV or Parquet is safer, because
      loading a pickle can execute code.
    * Optionally report the Slicer multi-frame ordering issue (below) to the Slicer project.
-   * The article number of Andreassen et al. 2023 is inconsistent: REPORT.md says *Sci Data* 10:12, while the
-     SEG citation in `21_dcmqi_inputs.py` says 10, 34. Check it against doi:10.1038/s41597-022-01905-2 before it
-     goes into any DICOM.
+   * The article number of Andreassen et al. 2023 is **10:34** (Sci Data 2023 Jan 18; PMC9849470, checked
+     2026-11-28). REPORT.md says 10:12 and must be corrected; `21_dcmqi_inputs.py` is right.
 
 ### Working notes for continuing
 
@@ -69,6 +78,13 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
   * `dicom/`: the IDC CT series (2.0 GB). `series/`: per-series volumes (2.0 GB). `out/`: the 04 stitch.
   * `hf/`, `hf_image/`: BoneHub. `bones/`: merged and mapped bone labels.
   * `du/`, `msk/`: DU labels and the cryosection scan.
+  * `cryo/` (0.94 GB):
+    * `xc_headers.csv`: 14,124 rows, every IDC XC instance;
+    * `sample/`: full-colour samples, 80 VHP-F and 39 VHP-M, plus 3 VHP-F film slices in `sample/VHP-F_film/`;
+    * `<SUBJ>_xc_sample_match.csv`, `match_*.log`, `block_test.log`;
+    * `qc/`: contact sheets and `orientation_check.png`.
+  * `du/packages_<F|M>.txt`: the listings of DU's zip packages. `du/<F|M>/Aligned Cryosection-DICOM/` holds a
+    few of DU's aligned DICOM slices. The full VHP-M package is in `~/Downloads/Aligned Cryosection-DICOM.zip`.
   * `ctdicom/`: grid volumes, per-slice tables and the DICOM outputs (18 GB), with logs in `ctdicom/logs/`.
     The raw grid volumes of both grids are there as of 2026-11-28 (fine 3.2 GB each); delete the fine ones if
     disk is short, and rebuild them with `25`.
@@ -216,7 +232,103 @@ had +1 along z where the data needed −1.
   about 1800 voxels at known patient coordinates are compared with the grid volume. 100 % match for all four
   single-frame series, for the ascending-z test crop, and for all four regenerated Enhanced CT files.
 
-## Cryosection-first (planned 2026-10-21; after the CT)
+## Downsampled colour cryosections as DICOM (planned 2026-11-28; next)
+
+Goal: one downsampled RGB volume per subject, from the IDC "Fullcolor - direct digital" series (VHP-F 5186,
+VHP-M 1878 instances), written as DICOM and released with the whole-body CT. The source slices are used as
+they are: no realignment and nothing from DU.
+
+### What is known (from `30`–`32`, 2026-11-28)
+
+* **Source format:** SC Image Storage, Modality XC, RGB 2048 × 1216, Explicit VR Little Endian, PlanarConfiguration 1.
+  * Pixel spacing is 0.3333 mm (F) and 0.33 mm (M).
+  * Slice step is 0.3333 mm for F (three photos per mm, NLM names `avf<mm><a|b|c>.raw`) and 1 mm for M.
+* **Gaps and bad slices:**
+  * VHP-F has one gap: 2328c, 2329a and 2329b are missing.
+  * IDC 1977.67 (InstanceNumber 19772) is all black.
+  * DU blanked SL ≈ 1970.33–1978.33 and ≈ 2100, so there may be more bad images there. The downsampling run
+    must detect black or bad slices, and the report must list them.
+* **Orientation, checked anatomically on 2026-11-28** (`work/cryo/qc/orientation_check.png`, both subjects):
+  * The spine is at the top of the image, the heart below it and right of centre, and the handwritten slice
+    labels read normally.
+  * So IOP (1,0,0, 0,−1,0) is correct: row direction toward patient left, column direction toward anterior,
+    and the normal points inferior, toward the camera.
+  * IPP is (0, 0, −SliceLocation) on every slice. With x = y = 0 everywhere, the source carries no in-plane
+    alignment.
+* **UIDs:**
+  * Each XC series has its own Frame of Reference.
+  * The XC studies are separate from the CT studies: F `1.3.6.1.4.1.5962.1.2.0.1677425356.1733`, M
+    `1.3.6.1.4.1.5962.1.2.0.1672334394.26545`.
+* **Known misalignment, copied as is into the release:**
+  * VHP-F offsets change near SL 1970–1978 and at the gap (2329), and vary slice to slice in the lower legs
+    (see B.2).
+  * The VHP-M sections between 1570 and 2878 needed no correction for DU's crop; above 1570 they were not
+    examined.
+  * Say this in the report and the release notes.
+* **Download:**
+  * F 37.9 GB and M 13.7 GB, streamed: the source files are not kept.
+  * The sample downloads ran at about 15 MB/s with 8 threads, so about 15 min for M and 45 min for F. Split F
+    into runs under 30 min, and make the run resumable.
+* **Disk:** 52 GB free on 2026-11-28.
+
+### Open decisions (ask the user before writing code)
+
+1. **Resolution.**
+   * Recommended: 1 mm, as a 3 × 3 block average, with VHP-F's three photos per mm combined into one slice.
+     That gives 682 × 405 pixels × 1729 (F) or 1878 (M) slices × 3 bytes, about 1.4–1.6 GB per subject. It is
+     comparable to the CT and fits one uncompressed multi-frame instance (under 2³² − 2 bytes).
+   * Alternative: 0.67 mm (2 × 2), at 1.87 MB per slice: M 3.5 GB; F 3.2 GB at 1 mm z, or 9.7 GB with every
+     photo.
+2. **VHP-F z.** Either average the three photos of each mm (a box filter, consistent with the CT anti-alias
+   prefilter), or keep one exact photo per mm.
+   * Handle the gap: mm 2328 has a and b, and 2329 has only c.
+   * Leave black or bad photos out of the average.
+3. **DICOM form.**
+   * Single-frame SC Image (`…7`), with the Image Plane module, Frame of Reference, and a Source Image
+     Sequence per slice;
+   * and/or multi-frame True Color SC (`…7.4`) with the Pixel Measures, Plane Position and Plane Orientation
+     functional groups (PS3.3 2026d A.8.5.5). Per-frame source references cannot be expressed there, so all
+     sources go in one image-level Source Image Sequence.
+   * The CT has both forms; mirror that? The multi-frame form needs the Slicer frame-order check (store frames
+     in ascending z; see the Slicer note above).
+4. **Frame of Reference and study.** Recommended: reuse the source XC series' Frame of Reference (nothing is
+   registered, so the coordinates are the same) and put the series in the source XC study. The alternative
+   is a new Frame of Reference.
+5. **Other attributes, as for the CT in `26`:**
+   * Modality XC, ImageType `DERIVED\SECONDARY`, and a Derivation Description naming the block factor;
+   * the DOI in `OtherClinicalTrialProtocolIDsSequence`, and the Clinical Trial Subject values;
+   * new SeriesNumbers.
+6. **Field of view.** Recommended: keep the full photographic field, including the gray scale and the label
+   tag. Cropping to the ice block would roughly halve the size.
+
+### Stages (each under 30 min)
+
+1. `33_xc_downsample.py`:
+   * stream each instance (the request code of `31`) and block-average it;
+   * write a per-subject volume, resumable (e.g. a `.npy` memmap plus a done-list), and a per-slice provenance
+     CSV (output slice → source SOPInstanceUIDs, black or bad flags);
+   * test it on the local sample.
+2. Run VHP-M, then QC: comparison with the sample, a contact sheet, and the black-slice list.
+3. Run VHP-F, in two runs.
+4. `34_xc_to_dicom.py` writes the chosen forms. Validate with dciodvfy `-new`, dcentvfy against a sample of
+   source instances, and a readback QC like `27`.
+5. Viewer checks: Slicer (ask before driving it) and OHIF local.
+6. REPORT.md section, PLAN.md update, commit.
+
+## Cryosection-first (planned 2026-10-21; **postponed 2026-11-28**)
+
+**Where to resume.** B.1 is done; B.2 is done for VHP-M and for VHP-F above SL 2328.33. The next step for
+the VHP-F lower block, proposed on 2026-11-28 and not run, is this diagnostic:
+* Download 8 consecutive full-colour slices and the matching 8 film slices around SL 2402 (about 0.4 GB).
+* For each DU slice there, fit four models:
+  * an affine to one IDC slice;
+  * an affine to a blend of two adjacent IDC slices, in case DU resampled in z;
+  * an affine to the film slice;
+  * a smooth non-rigid warp.
+* The model that reaches NCC ≈ 0.99 shows what DU did.
+* Then register the whole block (about 1200 slices, 9 GB streamed).
+* Open question for the user: is NCC 0.95–0.97 (per-slice affine) good enough, or must the colour volume
+  match DU's alignment exactly?
 
 The DU labels were drawn on the cryosections, so their natural reference image is the cryosection volume, not
 the CT. Build the DICOM around that first.
@@ -255,6 +367,73 @@ IDC `nlm_visible_human_project`, modality XC:
    * how DU made one channel from RGB (a single channel or luminance weights), by regression.
 3. Verify the mapping on every slice with a cheap test (downsampled NCC per slice). Output
    `<SUBJ>_cryo_slices.csv` (DU k, SOPInstanceUID, InstanceNumber, offsets, NCC) and the in-plane transform as JSON.
+
+**B.1 done (2026-11-28).** `30_xc_headers.py` reads every XC header with a 16 KB range request (about 2 min for
+all 14,124 instances) and writes `work/cryo/xc_headers.csv`. All four series are SC Image Storage,
+Explicit VR Little Endian, RGB, uncompressed, one Frame of Reference per series.
+
+| | Full colour | 70 mm film |
+|---|---|---|
+| VHP-F | 2048 × 1216, 0.3333 mm, slices 1001–2730.33 every 0.3333 mm (one gap of 1.33 mm), PlanarConfiguration 1 | 4096 × 3061, 0.144 mm |
+| VHP-M | 2048 × 1216, **0.33 mm**, slices 1001–2878 every 1 mm, no gap, PlanarConfiguration 1 | 4096 × 2700, 0.144 mm, one gap of 8 mm |
+
+* Geometry: IOP (1,0,0, 0,−1,0), IPP (0, 0, −SliceLocation), PositionReferenceIndicator `VERTEX_IS_1001`.
+  IPP x and y are 0 on every slice, so the IDC slices carry no in-plane alignment. DU calls its volume
+  "Aligned Scans", so B.2 must allow a per-slice in-plane shift, not only one crop.
+* The private element (0009,1001) holds the NLM source file name (e.g. `avf1865b.raw`, `a_vm1940.raw`).
+* DU spacing differs slightly from IDC: VHP-M 0.33333 mm (IDC 0.33, 1 % larger), VHP-F 0.666 × 0.333
+  (IDC 2 × 0.3333 and 0.3333). To decide which to state in the derived series.
+* The DU READMEs and Slicer scenes say nothing about the slice range or the alignment.
+
+**B.2 sample match (2026-11-28; in progress).** `31_xc_sample.py` downloaded every 100th (F) and 50th (M)
+full-colour instance, 0.69 GB, to `work/cryo/sample/`. `32_xc_match.py` finds, per sampled slice, the DU slice,
+flip and translation of best NCC (coarse at 2.7 mm, then at the DU resolution) and regresses DU on R, G, B.
+Results in `work/cryo/<SUBJ>_xc_sample_match.csv`.
+
+* **VHP-M: solved.** DU k = SliceLocation − 1570 (IDC 1570–2878 = DU 0–1308), no flip, the same integer crop
+  on every slice: IDC rows 89–931, columns 329–1688 (1:1 pixels). NCC 0.998–0.999 (pelvis, thighs) and
+  0.977–0.99 (lower legs, where DU set some dark areas to 0).
+* **DU gray** ≈ Rec. 709 luma (≈ 0.21 R + 0.72 G + 0.07 B). It is not exact: the RMS difference is about 2
+  levels. There is no JPEG block pattern and no sub-pixel shift, and smoothing does not explain it.
+* **VHP-F, above the gap** (SL 1554.33–2328.33): DU k = 5192 − rank (rank = position in the IDC series,
+  0-based), x flipped, 2 × 2 block average at phase (0, 0), NCC 0.99–0.998. The in-plane offset is
+  piecewise constant: (y0, x0) = (43, 197) DU pixels down to SL 1967.67 and (41, 194) from SL 2001, so DU
+  shifted pieces of the stack.
+* **VHP-F, below the full-colour gap** (avf2328b → avf2329c; SL 2329.67–2730.33, the lower legs and feet, DU
+  k ≈ 0–1300): NCC only 0.91–0.94, with varying sub-pixel phase and ±5 slices of jitter in k. The DU slices
+  there are not 2 × 2 block averages of the full-colour slices. Hypotheses: DU registered this block
+  (rotation, scale, sub-pixel), or used another source, e.g. the 70 mm film series, which has no gap.
+* **VHP-F breaks, from a denser sample** (every 10th slice at ranks 2900–3000 and 3880–4030, 0.17 GB):
+  * The offset changes inside a run of 25 slices that DU blanked: DU k 2260–2284, SL 1970.33–1978.33.
+    IDC 1977.67 (InstanceNumber 19772) is all zero; 1971 and 1974.33 have content.
+  * DU also blanked k 1894–1895 (SL ≈ 2100), k 1208–1209 (at the IDC gap) and k 0–6 (beyond the last IDC
+    slice). There are 36 blank DU slices in all, and no duplicated ones.
+  * The lower block starts exactly at the gap: SL 2327.67 matches at 0.991 and 2332 at 0.910.
+* **Lower-block hypothesis test** (scratch script; log `work/cryo/block_test.log`; 3 film slices, 0.11 GB, in
+  `work/cryo/sample/VHP-F_film/`). A per-slice 2D affine fit by NCC at SL 2402 / 2502 / 2602:
+  * full colour: 0.971 / 0.944 / 0.961, rotation −1.2° / −0.6° / −0.8°, scale ≈ 2.01 and 1.99;
+  * film: 0.981 / 0.979 / 0.956, at 4.79 film pixels per DU pixel.
+
+  Neither reaches ~0.99, and the rotation differs per slice. DU's paper (Sci Data 10:34, Methods step 1)
+  says only: "Offsets were created using original Cartesian coordinates of images from the original dataset,
+  and manual/automatic alignment registration in non-aligning areas" (ScanIP S-2021.06), and "The Visible
+  Human Female images contain some challenging offsets". Its Data Records list "Aligned Cryosection Images
+  (DICOM)", which `14_du_fetch.py` has not looked at.
+* **DU packages listed (2026-11-28):** `14_du_fetch.py --list` writes `work/du/packages_<F|M>.txt`
+  (zip directories only), and `--get S N REGEX` fetches any members.
+  * Package 0, "Aligned Cryosection-DICOM": one file per DU slice (3533 F, 1309 M), SC, MONOCHROME2,
+    JPEG 2000 lossless, written by GDCM/ITK. The headers are generic: no patient data, no
+    ImagePositionPatient, SliceLocation = k × spacing, no source references.
+  * The pixels equal the DU `*_Scan.nrrd` slices exactly (F k 7, 1207, 1210, 1211, 2259, 2285, 3532; M k 0,
+    654, 1308). The README is the generic license text.
+  * The user downloaded the M package to `~/Downloads/Aligned Cryosection-DICOM.zip`.
+  * Package 2, "Aligned Scan Images-mat_tif" (F 1.54 GB, M 2.09 GB): `VHF_Scan_Data.mat` and `.tif`, sized like
+    the gray volume. Not opened.
+  * **DU published no aligned colour images, and no per-slice offsets** in these files.
+
+**VHP-M crop ruled out (2026-11-28).** The VHP-M RGB volume (4.50 × 10⁹ bytes) cannot be cropped under the
+2³² − 2 byte limit: the labels touch both x edges (top 156–180 slices) and the posterior y edge (top 342
+slices). It needs an encapsulated transfer syntax or a split (D.1).
 
 ### C. RGB volume on the DU grid
 
@@ -298,5 +477,5 @@ knee and ankle for Slicer). Then choose the transform and regenerate `19`–`21`
 
 ## Open questions
 
-* What geometry, if any, the IDC XC instances carry (B.1). It is used only to orient the stack;
-  the Frame of Reference is new either way.
+* ~~What geometry, if any, the IDC XC instances carry (B.1).~~ Answered: see B.1.
+* Which in-plane spacing the derived cryosection series state for VHP-M, IDC's 0.33 mm or DU's 0.33333 mm.
