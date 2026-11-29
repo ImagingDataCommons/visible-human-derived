@@ -344,12 +344,15 @@ they are: no realignment and nothing from DU.
     and 2329;
   * sf and mf (1.3 GB each) pass `35 --validate`: dciodvfy 0 errors, with StudyDate and StudyTime empty as
     in the source, and dcentvfy only the Clinical Trial warnings.
+* **Final regeneration done:** all four series were regenerated at commit `cf0168f` (2026-11-29), and all pass
+  `35 --validate` again (logs in `work/xcdicom/logs/*_qc_final.log`). Series numbers are 1101 (sf) and 1102 (mf).
 * **Still to do:**
-  * commit, then regenerate all four series so that `SoftwareVersions` names a clean commit (it says
-    `270657d-dirty` now) and re-run `35 --validate`;
-  * Slicer check (ask the user to start the slicer-skill MCP server; the multi-frame frame order runs
-    superior → inferior here, the opposite of the CT);
-  * OHIF check;
+  * Slicer check with `36_xc_slicer_check.py` (written, not yet run): ask the user to start the
+    slicer-skill MCP server. The multi-frame frame order runs superior → inferior here, the opposite of the
+    CT. Also watch whether Slicer loads the colour series as an RGB volume, a gray volume or an image sequence.
+  * OHIF check (https://viewer.ohif.org/local), both forms.
+  * Before publishing: the same review of values as for the CT (Manufacturer, SeriesDescription, UID root,
+    Clinical Trial values), and `MANUFACTURER` in `34` once the repository URL exists.
 * **A fact for the multi-frame layout:** with IOP (1,0,0, 0,−1,0) the normal is (0,0,−1), so "along the
   normal" means frame 1 is the most superior slice. Storing frames in ascending z, as for the CT, would have
   shown upside down in Slicer.
