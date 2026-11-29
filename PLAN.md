@@ -357,6 +357,71 @@ they are: no realignment and nothing from DU.
   normal" means frame 1 is the most superior slice. Storing frames in ascending z, as for the CT, would have
   shown upside down in Slicer.
 
+### Realigned colour series (user request, 2026-11-29; survey done, plan awaiting approval)
+
+Goal: a separate, realigned series of the 1 mm colour stack, with the slices registered to remove offsets
+between sections. It is a new series, in addition to the as-acquired one.
+
+**Survey** (`37_xc_slice_shifts.py`; `reports/xc_slice_shifts_<SUBJ>.{csv,png}`): phase correlation of
+neighbouring slices, on the tissue gradient and on the ice gradient.
+* **Within a block, neighbours are aligned to a few hundredths of a pixel:** median |shift| 0.015–0.07 px of
+  1 mm.
+* **The running sums drift slowly,** by tens of px over hundreds of slices. That is mostly the anatomy
+  changing shape, and the ice mask includes the body outline. Plain slice-to-slice registration would
+  accumulate this drift and straighten the body falsely, so do not correct it.
+* **VHP-M has discrete jumps**, the same in tissue and ice, i.e. the picture moved relative to the camera:
+  * +3.0 px at SL 1230 and −3.9 at 1252, so slices 1231–1252 are displaced;
+  * +4.3 at 1360 and −4.1 at 1390;
+  * +4.1 at 1416, and +1.9 at 1729.
+
+  At these jumps the NCC goes from 0.35–0.57 before the shift to 0.81–0.94 after. At SL 2016 the tissue match
+  fails and the ice says (1.9, −1.1) px, probably a block boundary.
+* **VHP-F has no such jumps inside blocks.** Its events are at block boundaries, where the tissue match
+  fails: SL ≈ 1490–1492 (next to the black mm 1493–1496), 1977 (where DU's offset changed; the ice alone says
+  (5, 17) px, but the ice is a different block there), and the gap at 2329 (pairs skipped there because of
+  the black slice).
+* **Both ends** (top of the head, feet) are noisy, because there is little anatomy there.
+* **Slow bumps:** in VHP-F, 1230–1260 and 2240–2260 have dy of about −0.5 to −1 px per slice. They may be
+  real slow motion or anatomy.
+
+**Proposed approach: piecewise rigid, event-based** (to be approved):
+1. **Detect events:** jumps, where |shift| > 1 px and NCC rises clearly after the shift; block boundaries,
+   where the tissue match fails; and black or partial slices. The slices between two events form a rigid
+   segment, which is not corrected inside, so the anatomy's own drift is kept.
+2. **At each event,** estimate a 2D rigid transform (translation and rotation, ±3°) from a few good slices
+   on each side, skipping black and partial slices. Use NCC of the tissue gradient.
+3. **Chain the segments** to a reference segment (the largest, mid-body), so that every slice gets its
+   segment's transform.
+4. **Resample** each slice (bilinear, RGB) onto a 1 mm grid of the same size. Write it as a new series with a
+   new Frame of Reference, because positions now differ from the source's. Put the per-slice transform in the
+   derivation description, and add a registration derivation code.
+5. **QC:**
+   * NCC across each event, before and after;
+   * coronal and sagittal reformats, before and after;
+   * a checkerboard at each event;
+   * an independent check against DU's VHP-F alignment. DU's crop moved by (−2, −3) DU px of 0.666 mm at
+     SL ≈ 1970–1981, and its lower block (below 2329) is rotated by about 1° relative to the IDC photos.
+
+**Not corrected:** slow drifts, rotation within a segment, and the noisy ends.
+
+### Future task: the 70 mm film series (user, 2026-11-29)
+
+Process the "70mm film - digitized" XC series the same way. They are:
+* VHP-F: 5189 photos, 4096 × 3061, 0.144 mm, 195 GB. No gap: it has the 3 photos missing from the full-colour
+  series.
+* VHP-M: 1871 photos, 4096 × 2700, 0.144 mm, 62 GB. One 8 mm gap.
+
+* **Grid:** a 7 × 7 block mean gives 1.008 mm, about 585 × 437 (F) and 585 × 385 (M); trim so that Columns ×
+  Rows is a multiple of 8.
+* **Code:** add `--film` to `33`–`35`, with new series numbers.
+* **Time:** about 257 GB streamed, roughly 5 h at 15 MB/s, in resumable runs.
+* **Check first:**
+  * black frames;
+  * orientation (the film matched DU with the same x flip as the full colour, so it probably has the same
+    orientation);
+  * pixel spacing: three film-to-DU fits gave 4.79 film pixels per 0.666 mm, i.e. about 0.139 mm, against
+    the header's 0.144. Verify it against the full-colour photos before writing geometry.
+
 ### Stages (each under 30 min)
 
 1. `33_xc_downsample.py`:
