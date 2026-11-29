@@ -404,6 +404,27 @@ neighbouring slices, on the tissue gradient and on the ice gradient.
 
 **Not corrected:** slow drifts, rotation within a segment, and the noisy ends.
 
+**Stage 1 result (2026-11-29, `38_xc_align.py`, rigid; `reports/xc_align_events_<SUBJ>.{csv,png}`):**
+* **VHP-M jumps are solid.** They are pure shifts: +2.8 px at 1230, −3.8 at 1252, +4.4 at 1360, −4.4 at
+  1390, +4.4 at 1416 and +1.7 at 1729. NCC on the nearest pair goes from 0.22–0.47 to 0.54–0.84.
+  * Doubtful: −0.46° fitted at 1230, which persists until 1505, where +0.57° undoes it. Check whether it is
+    real.
+* **Block boundaries are not solved yet.** The first several slices of each new block are frosted or stained,
+  and the last ones show mounting holes; the "clear" test (neighbour NCC ≥ 0.7) let such slices through.
+  * VHP-F 1977: −11.5, −17.9 px, NCC ≈ 0. DU's crop offset changes at this boundary by (−2, −3) DU px of
+    0.666 mm, i.e. about (−1.3, −2.0) mm, so the fit is wrong.
+  * VHP-F 2329: −1.1°, about the size of DU's lower-block rotation, but NCC is unchanged (0.19).
+  * VHP-F 1497 and VHP-M 1505, 2016 and 2435: small transforms, low NCC. The checkerboards look plausible
+    for VHP-M.
+* **A first version also fitted scale.** It gave 0.6–0.9 % from tapering anatomy, so scale is not fitted.
+* **Options proposed to the user:**
+  * (a) Improve the boundary fits: choose slices by an appearance test (frost: bright and unsaturated
+    inside the body; stain: blue inside the body), use several slices 5–15 mm from the boundary on each
+    side, use a lighting-robust similarity (tissue-class maps or mutual information), and validate against
+    DU's F offsets.
+  * (b) Take the VHP-F block offsets from DU's alignment, as found in B.2.
+  * (c) Correct only the within-block jumps, and leave block boundaries as acquired.
+
 ### Future task: the 70 mm film series (user, 2026-11-29)
 
 Process the "70mm film - digitized" XC series the same way. They are:
