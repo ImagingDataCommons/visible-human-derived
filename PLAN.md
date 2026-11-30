@@ -484,6 +484,80 @@ The model is our(p) = DU(R(−θ)(p − C − d) + C), with p = (row, column) in
   * VHP-M: the within-block jumps from 38. At the block boundaries 1505, 2016 and 2435, the 40 method or as
     acquired.
   * Record the source of each boundary transform in the series.
+* **User decision (2026-11-30):** "use your clean-slice method, document everything". So: DU's transforms where
+  DU has them (VHP-F 1977, 2329), and the clean-slice method everywhere else. Scale is never fitted or changed
+  (user, same day: "there should be no plausible reason to rescale").
+
+**Stages of the realigned series (2026-11-30):**
+1. Estimate every event: `40_xc_boundaries.py` (was `40_xc_boundary_check.py`).
+2. Resample: `41_xc_realign.py`.
+3. DICOM: `34_xc_to_dicom.py --aligned`, series 1103/1104, new Frame of Reference. Validate with 35.
+4. Document in PLAN, REPORT and README.
+
+**Stage 1: `40_xc_boundaries.py <SUBJ>`** (F 5 min, M 12 min). Outputs: `reports/xc_boundaries_<SUBJ>.csv`
+(one row per event) and `reports/xc_boundary_pairs_<SUBJ>.csv` (every pair fit).
+* **Events and clean ranges** (chosen by eye; images `work/cryo/qc/uncovered_boundary_slices.png`,
+  `F1497_edges.png`, `F_boundary_slices.png`):
+
+  | Event | What is there | Clean A | Clean B |
+  |---|---|---|---|
+  | VHP-F 1496\|1497 | holes from 1489, black 1493–1496, frost 1497–1499 | ≤1488 | ≥1500 |
+  | VHP-F 1977\|1978 | stain at 1977, frost 1978–1980 | ≤1975 | ≥1981 |
+  | VHP-F 2328\|2330 | damage at 2327–2328, black 2329, frost 2330–2332 | ≤2326 | ≥2333 |
+  | VHP-M 1505\|1506 | stain at 1505, frost 1506–1507 | ≤1504 | ≥1508 |
+  | VHP-M 2016\|2017 | dark or frosted 2017–2021 | ≤2016 | ≥2022 |
+  | VHP-M 2435\|2436 | black 2424–2435, a new mount | ≤2423 | ≥2437 |
+
+  The VHP-M jumps (1230, 1252, 1360, 1390, 1416, 1729) have clean neighbours.
+* **Method:** 9 pairs across each event (the 3 nearest clean slices on each side), and pairs at the same
+  separations inside the clean ranges to measure the anatomy's own change: 4 per separation at a block
+  boundary, 2 at a jump.
+  * The anatomy rate is fitted through the origin and removed: S_pair = S_anatomy S_event.
+  * The event transform is the median over the 9 pairs.
+  * The rotation centre C is (173, 353) for VHP-F (DU's footprint centre) and the grid centre (202, 339.5)
+    for VHP-M.
+* **VHP-F:** θ, dy, dx; sd over the 9 pairs in brackets.
+
+  | Event | Slices | DU | Used |
+  |---|---|---|---|
+  | 1496\|1497 | −0.32° (0.19), +0.13 (0.23), −1.15 (0.41); NCC 0.33 → 0.40 | outside DU | slices |
+  | 1977\|1978 | +0.41° (0.26), −2.50 (0.27), −1.23 (0.15); NCC 0.20 → 0.38 | 0, −1.335, −2.000; NCC 0.36 | DU |
+  | 2328\|2330 | −1.53° (0.11), +2.96 (0.18), −1.91 (0.13); NCC 0.30 → 0.56 | −1.560, +1.995, −2.879; NCC 0.49 | DU |
+
+* **VHP-M** (all from slices):
+
+  | Event | θ | dy | dx | NCC |
+  |---|---|---|---|---|
+  | 1230\|1231 jump | **+1.08° (0.89)** | −0.16 | **+3.77 (0.62)** | 0.25 → 0.50 |
+  | 1252\|1253 jump | −0.01° (0.44) | +0.01 | −3.72 (0.18) | 0.23 → 0.50 |
+  | 1360\|1361 jump | −0.04° (0.007) | +0.68 | +4.23 (0.41) | 0.28 → 0.60 |
+  | 1390\|1391 jump | −0.00° (0.006) | −0.37 | −4.22 (0.04) | 0.29 → 0.63 |
+  | 1416\|1417 jump | −0.01° (0.003) | +0.43 | +4.10 (0.06) | 0.25 → 0.63 |
+  | 1505\|1506 block | −0.03° (0.20) | −0.52 (0.11) | +0.02 (0.53) | 0.36 → 0.40 |
+  | 1729\|1730 jump | +0.02° (0.19) | +0.17 | +1.87 (0.17) | 0.46 → 0.67 |
+  | 2016\|2017 block | +0.11° (0.14) | −0.71 (0.12) | +0.25 (0.14) | 0.53 → 0.58 |
+  | 2435\|2436 block | −0.27° (0.02) | +1.80 (0.28) | −0.72 (0.06) | 0.48 → 0.57 |
+
+  * Stage 1 of 38 fitted +0.57° at 1505, which seemed to undo −0.5° at 1230. With clean slices, 1505 has no
+    rotation.
+  * **Problem at the 1230 jump (neck).** The neck changes fast: the gradient NCC of within-block pairs drops
+    from 0.78 at 1 mm to 0.31 at 5 mm. The fits at 4–5 mm are unreliable (rotations of −1.7° and −2.6°), and
+    they corrupt the anatomy rate (−0.235° per mm). The pairs 1–2 mm apart agree: about +0.3°, dy +0.1,
+    dx +3.2. **Proposed fix:** at jumps, use only pairs 1–3 mm apart, and take the median of the per-pair
+    rates instead of the fit through the origin. Rerun 40 for VHP-M; 1252–1729 should not change.
+  * **Uncertainty at 2435:** the anatomy changes three times faster above the black gap than below it (dy
+    −0.234 vs −0.083 px per mm, over 14–18 mm). The average gives dy +1.80; the rate of either side alone
+    would give +2.9 or +0.65. So this boundary is uncertain by about ±1 px in dy.
+
+**Stage 2 (VHP-F only so far): `41_xc_realign.py`** (2 min).
+* Outputs: `work/cryo/VHP-F_xc_rgb_1mm_aligned.{u8,json}`, `_aligned_slices.csv`,
+  `reports/xc_realign_VHP-F.{csv,png}`.
+* The reference is the segment holding the middle slice, mm 1497–1977, which is DU's frame.
+* Segments: mm 1001–1496 (+0.32°, −0.14, +1.15), 1978–2328 (0, −1.335, −2.000) and 2329–2730 (−1.560,
+  +0.606, −4.842), as G about C.
+* Gradient NCC of the nearest clean pair across each event, as acquired → realigned: 1497 0.39 → 0.41, 1977
+  0.30 → 0.41, 2329 0.35 → 0.59. The whole-body reformats look right; the 1–2 px corrections cannot be seen
+  at that scale.
 
 ### Future task: the 70 mm film series (user, 2026-11-29)
 
