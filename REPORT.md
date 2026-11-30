@@ -471,7 +471,7 @@ requests).
   normal points inferior.
 * **No in-plane alignment:** IPP x and y are 0 on every photo. The sections show known offsets between blocks
   of the body (University of Denver corrected them for their segmentations; Andreassen et al. 2023), and
-  these volumes keep them.
+  these volumes keep them. A realigned version is described in "Realigned colour cryosections" below.
 
 **IDC reproduces the NLM originals exactly** (`https://data.lhncbc.nlm.nih.gov/public/Visible-Human/{Female,Male}-Images/Fullcolor/fullbody/`):
 * **Same files:** NLM has the same files as IDC (5186 F, 1878 M).
@@ -553,3 +553,170 @@ for s in VHP-M VHP-F; do
   done
 done
 ```
+
+# Realigned colour cryosections (2026-11)
+
+A second version of each colour volume, realigned piecewise rigidly. Consecutive sections are offset from each
+other where the picture moved relative to the camera, and where the body was sawn into blocks and remounted.
+The as-acquired series (1101/1102) stay unchanged; the realigned ones are new series (1103/1104) with their
+own Frame of Reference. Scripts `37`–`42` and `34`/`35 --aligned`; tables and figures in `reports/`.
+
+## What is offset (`37_xc_slice_shifts.py`)
+
+Phase correlation of neighbouring slices, on the tissue gradient and on the ice gradient
+(`reports/xc_slice_shifts_<SUBJ>.{csv,png}`):
+* **Within a block, neighbours agree** to a median of 0.015–0.07 px (1 mm px). The running sums drift slowly
+  by tens of px over hundreds of slices; that is mostly the anatomy changing shape, so it is not corrected.
+* **Jumps (VHP-M):** six places where the whole picture (tissue and ice) moves by 2–4 px between neighbours: SL
+  1230, 1252, 1360, 1390, 1416 and 1729.
+* **Block boundaries:** VHP-F at 1496|1497, 1977|1978 and 2328|2330; VHP-M at 1505|1506, 2016|2017 and
+  2435|2436.
+  * The last slices of a block are stained or damaged, or show mounting holes.
+  * The first slices of the next block are frosted.
+  * Black photos lie between at VHP-F 1493–1496 and 2329, and at VHP-M 2424–2435.
+
+## DU's alignment of VHP-F (`39_xc_du_offsets.py`)
+
+* **Method:** every 1 mm VHP-F slice in DU's range (SL 1554–2730, 1169 slices) is registered rigidly to DU's
+  aligned gray slice. That slice is the mean of the DU slices of its photos, DU k = 5192 − rank; it is
+  x-flipped and 2 × 2 averaged, and mapped into the 1 mm grid with DU's upper-block crop.
+* **Result:** DU applied one rigid transform per block and nothing per slice. Within each block the spread
+  is about 0.002 px and 0.003°, the scale is 1.0000, and the luma NCC after the fit is 0.999
+  (`reports/xc_du_offsets_VHP-F.png`).
+
+| DU block | SL | θ | dy, dx (1 mm px) |
+|---|---|---|---|
+| 0 | 1554–1977 | 0 | 0, 0 |
+| 1 | 1978–2328 | 0 | −1.335, −2.000 (DU's crop moved by (−2, −3) DU px) |
+| 2 | 2330–2730 | −1.560° | +0.606, −4.842 (about row 173, column 353) |
+
+* **The lower block is not film:** it is the full-colour photos rotated by 1.56°, not the 70 mm film. The
+  earlier hypothesis came from a model without rotation.
+* **DU did nothing for VHP-M:** its VHP-M stack is one constant crop, so it keeps the VHP-M jumps.
+* **DU's range** starts at SL 1554, so it does not cover the VHP-F boundary at 1497.
+
+## Event transforms from clean slices (`40_xc_boundaries.py`)
+
+* **Model:** b(p) = a(S⁻¹p), S(q) = R(θ)(q − C) + C + d, with p = (row, column) in 1 mm px. C is
+  (173, 353) for VHP-F and the grid centre (202, 339.5) for VHP-M. Scale is 1: nothing in the acquisition
+  changes it, and a fitted scale picks up the tapering anatomy (0.6–0.9 %).
+* **Clean slices** were chosen by eye on each side of each event (PLAN.md has the ranges). S is fitted for
+  pairs across the event:
+  * all 9 pairs of the 3 nearest clean slices on each side at a block boundary;
+  * at a jump, only the 6 pairs at most 3 mm apart, because in the neck pairs 4–5 mm apart no longer match.
+
+  The fit uses a rotation grid with phase correlation, then Powell on the NCC of the luma gradient inside
+  the tissue.
+* **The anatomy's own change** is measured by pairs at the same separations inside the blocks. Its median
+  rate per mm is removed: S_pair = S_anatomy S_event. The event transform is the median over the pairs.
+* **Which transform is used:** DU's where DU has one (VHP-F 1977, 2329), the slice estimate elsewhere.
+
+| Event | Slices: θ, dy, dx (sd) | DU | Used | Gradient NCC: identity → fit (DU) |
+|---|---|---|---|---|
+| F 1496\|1497 | −0.28° (0.19), +0.17 (0.24), −1.10 (0.41) | — | slices | 0.33 → 0.40 |
+| F 1977\|1978 | +0.50° (0.25), −2.62 (0.27), −0.93 (0.13) | 0, −1.335, −2.000 | DU | 0.20 → 0.38 (0.35) |
+| F 2328\|2330 | −1.53° (0.11), +3.08 (0.18), −1.86 (0.14) | −1.560, +1.995, −2.879 | DU | 0.30 → 0.56 (0.48) |
+| M 1230\|1231 jump | +0.51° (0.30), −0.00 (0.12), +3.35 (0.26) | — | slices | 0.26 → 0.56 |
+| M 1252\|1253 jump | −0.29° (0.32), +0.08 (0.06), −3.75 (0.14) | — | slices | 0.26 → 0.57 |
+| M 1360\|1361 jump | −0.04° (0.008), +0.69 (0.13), +4.41 (0.02) | — | slices | 0.29 → 0.65 |
+| M 1390\|1391 jump | −0.01° (0.007), −0.58 (0.26), −4.06 (0.05) | — | slices | 0.30 → 0.69 |
+| M 1416\|1417 jump | −0.01° (0.004), +0.09 (0.07), +4.04 (0.06) | — | slices | 0.26 → 0.68 |
+| M 1505\|1506 | −0.02° (0.19), −0.57 (0.10), −0.02 (0.54) | — | slices | 0.36 → 0.40 |
+| M 1729\|1730 jump | +0.04° (0.12), +0.09 (0.09), +1.88 (0.03) | — | slices | 0.47 → 0.72 |
+| M 2016\|2017 | +0.15° (0.14), −0.61 (0.12), +0.13 (0.14) | — | slices | 0.53 → 0.58 |
+| M 2435\|2436 | −0.20° (0.02), +0.78 (0.31), −0.81 (0.06) | — | slices | 0.48 → 0.57 |
+
+* **Agreement with DU:** the slice estimates agree with DU's to about 1 px, and the 2329 rotation to 0.03°.
+  That is the uncertainty of the slice method at a block boundary, where the clean slices are 6–18 mm
+  apart and the anatomy's change over that distance must be removed.
+* **Least certain:** dy at VHP-M 2435. Above the 12 black slices the anatomy changes about three times faster
+  than below them, so the estimate depends on the rate used: +0.78 with the median rate, +1.80 with a fit
+  through the origin, +0.65 to +2.9 with one side's rate. It is uncertain by about ±1 px.
+* **Jumps:** the trunk jumps are rotation-free shifts, known to a few hundredths of a px. In the neck (1230,
+  1252), the rotation is uncertain by about 0.3°.
+* **Tables:** `reports/xc_boundaries_<SUBJ>.csv` (one row per event, with the DU values) and
+  `reports/xc_boundary_pairs_<SUBJ>.csv` (every pair fit).
+
+## Resampling (`41_xc_realign.py`, `42_xc_realign_detail.py`)
+
+* **Segments:** the events split the stack into segments (VHP-F 4, VHP-M 10). Each segment gets one rigid
+  transform G, chained from the event transforms to a reference segment: aligned(p) = raw(G p). The
+  reference is the segment holding the middle slice, and is copied unchanged: VHP-F mm 1497–1977, which is
+  also DU's frame; VHP-M mm 1730–2016. Nothing changes inside a segment, so the anatomy's slow drift is kept.
+* **Resampling:** each other slice is resampled bilinearly per RGB channel on the same grid; pixels from
+  outside the source image are 0. The per-slice segment and G are in
+  `work/cryo/<SUBJ>_xc_rgb_1mm_aligned_slices.csv`.
+* **Segment transforms G** (θ, dy, dx about C):
+  * VHP-F:
+    * mm 1001–1496: +0.277°, −0.173, +1.103;
+    * mm 1978–2328: 0, −1.335, −2.000;
+    * mm 2329–2730: −1.560°, +0.606, −4.842.
+  * VHP-M:
+    * mm 1001–1230: −0.18°, +0.18, −5.85;
+    * mm 1231–1252: +0.33°, +0.23, −2.49;
+    * mm 1253–1360: +0.04°, +0.29, −6.25;
+    * mm 1361–1390: 0.00°, +0.98, −1.84;
+    * mm 1391–1416: −0.01°, +0.40, −5.90;
+    * mm 1417–1505: −0.02°, +0.48, −1.86;
+    * mm 1506–1729: −0.04°, −0.09, −1.88;
+    * mm 2017–2435: +0.15°, −0.61, +0.13;
+    * mm 2436–2878: −0.05°, +0.18, −0.68.
+* **Result** (gradient NCC of the nearest clean pair across each event, as acquired → realigned;
+  `reports/xc_realign_<SUBJ>.csv`):
+  * VHP-M jumps: 0.22–0.50 → 0.59–0.89;
+  * VHP-M block boundaries: 1505 0.37 → 0.40, 2016 0.58 → 0.63, 2435 0.50 → 0.55;
+  * VHP-F: 1497 0.39 → 0.42, 1977 0.30 → 0.41, 2329 0.35 → 0.59.
+* **Reformats** (`reports/xc_realign_detail_<SUBJ>.png`): the VHP-M cervical and thoracic spine, broken into
+  displaced pieces at 1230–1252 and 1360–1416 as acquired, is continuous after realignment, and the VHP-F step
+  at 2329 is gone.
+* **Not corrected:** slow drift and rotation within a segment, and the frosted, stained and black slices
+  themselves.
+
+## DICOM content (`34_xc_to_dicom.py --aligned`)
+
+As for 1101/1102 (above), with these differences:
+* **Series:** 1103 (single-frame) and 1104 (multi-frame); SeriesDescription "… mm, realigned, …".
+* **Frame of Reference:** a new one, shared by both forms, because positions moved. The grid (IOP, IPP,
+  spacing) and the PositionReferenceIndicator are kept, because z is unchanged.
+* **Derivation:** 125027 *Deformed for Registration* is added on the moved slices. CID 7203 has no code for a
+  rigid registration; this is the nearest one, and the text says the transform is rigid. The source photo
+  items of moved slices carry Spatial Locations Preserved NO.
+* **The transforms are in the files:**
+  * sf: DerivationDescription and ImageComments give the segment and its transform;
+  * mf: ImageComments lists the frame range and transform of every segment, and the source of each event's
+    transform (DU, or clean slices).
+
+## What is produced, and validation (`35_xc_dicom_qc.py --aligned --validate`)
+
+| Subject | Single-frame (series 1103) | Multi-frame (series 1104) | Slices moved |
+|---|---|---|---|
+| VHP-F | 1730 files, 1.3 GB | 1 file, 1.3 GB | 1249 of 1730 |
+| VHP-M | 1878 files, 1.5 GB | 1 file, 1.4 GB | 1591 of 1878 |
+
+* **Readback:** pydicom and SimpleITK read back the realigned volume voxel for voxel, at the same positions as
+  1101/1102.
+* **Realignment attributes:**
+  * the new Frame of Reference is shared by both forms and differs from the source's;
+  * 125027 and Spatial Locations Preserved NO appear on exactly the moved slices (sf), or on the sources of
+    the moved frames (mf).
+* **Validators:** dciodvfy and dcentvfy report no errors, and the same warnings as for 1101/1102
+  (`reports/xc_dicom_validation_<SUBJ>_<sf|mf>_aligned.csv`).
+
+## Reproduce
+
+After the volumes of `33` (above):
+```
+.venv/bin/python -I scripts/39_xc_du_offsets.py work/cryo reports        # VHP-F only; 16 min; needs the DU scan
+for s in VHP-F VHP-M; do
+  .venv/bin/python -I scripts/37_xc_slice_shifts.py work/cryo $s reports # survey of neighbour shifts
+  .venv/bin/python -I scripts/40_xc_boundaries.py work/cryo $s reports   # event transforms; F 5 min, M 9 min
+  .venv/bin/python -I scripts/41_xc_realign.py work/cryo $s reports      # realigned volume; 2 min
+  .venv/bin/python -I scripts/42_xc_realign_detail.py work/cryo $s reports
+  for f in sf mf; do
+    .venv/bin/python -I scripts/34_xc_to_dicom.py $s $f work/cryo work/xcdicom --aligned
+    .venv/bin/python -I scripts/35_xc_dicom_qc.py $s $f work/cryo work/xcdicom --aligned --validate reports
+  done
+done
+```
+`38_xc_align.py` was a first pass whose block-boundary fits failed, because it used frosted and stained
+slices. It is kept for the record; the series do not use it.

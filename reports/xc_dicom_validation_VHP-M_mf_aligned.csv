@@ -1,0 +1,9 @@
+tool,message,count
+dcentvfy,"Info - referenced source not given to dcentvfy, but present in IDC",1873
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolID> IE=<Patient> for file  versus ,1
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialProtocolName> IE=<Patient> for file  versus ,1
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteID> IE=<Patient> for file  versus ,1
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSiteName> IE=<Patient> for file  versus ,1
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSponsorName> IE=<Patient> for file  versus ,1
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<ClinicalTrialSubjectID> IE=<Patient> for file  versus ,1
+dcentvfy,Warning - Attribute present in one instance but not the other - Element=<OtherClinicalTrialProtocolIDsSequence> IE=<Patient> for file  versus ,1

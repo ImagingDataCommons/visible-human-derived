@@ -3,7 +3,7 @@
 This is the plan of record and the hand-off document. Findings and methods are in `REPORT.md`; the README
 gives the overview. Start a new working session by reading "Where things stand" and "Next steps" below.
 
-## Where things stand (2026-11-28)
+## Where things stand (2026-11-30)
 
 The work was developed in a subfolder of a private scratch repository and moved here on 2026-11-28, with its
 full git history (`git filter-repo --subdirectory-filter`). Commits before that date refer to paths under
@@ -17,8 +17,9 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | DU labels → CT registration (`18`, `22`–`24`) | **paused**. The per-part label fit is best so far (Dice median 0.91 F / 0.93 M), but it still needs a label-free check |
 | DU labels on the CT grids and their DICOM SEG inputs (`19`–`21`) | outputs are stale; regenerate after the registration is settled |
 | Whole-body CT as DICOM: single-frame CT and Enhanced CT, coarse and fine grids (`25`–`29`) | **converted and validated; grid choice open** |
-| IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M is mapped exactly; VHP-F is mapped exactly above the knee; the VHP-F lower legs (below the full-colour gap) are not. See "Cryosection-first", B |
+| IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M and VHP-F are mapped exactly; the VHP-F lower legs were resolved on 2026-11-30 by `39`: DU rotated that block by 1.56°. See "Cryosection-first", B |
 | Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
+| Realigned colour cryosections, new series 1103/1104 (`37`–`42`, `34`/`35 --aligned`) | **converted and validated (2026-11-30)**. Viewer checks and the final regeneration remain. Piecewise rigid: DU's VHP-F block transforms where DU has them, estimates from clean slices elsewhere. See "Realigned colour series" and REPORT.md "Realigned colour cryosections" |
 
 **Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
 segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
@@ -45,8 +46,13 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * the UID root, which is pydicom's `1.2.826.0.1.3680043.8.498`;
    * the Clinical Trial Subject values (sponsor, protocol ID and name);
    * PatientPosition HFS.
-5. **Downsampled colour cryosections as DICOM** (section below): settle the open decisions with the user,
-   then the stages listed there. They are independent of the CT grid choice.
+5. **Colour cryosections as DICOM** (sections below), independent of the CT grid choice.
+   * As acquired (1101/1102) and realigned (1103/1104): checks in 3D Slicer (`36_xc_slicer_check.py`, after the
+     user starts the MCP server) and in OHIF. `36` needs `--aligned` support for 1103/1104.
+   * Before publishing, review:
+     * the derivation code 125027 for a rigid transform;
+     * whether both versions go into the release;
+     * the uncertainty statements (block boundaries about 1 px; VHP-M 2435 dy about ±1 px).
 6. **SEGs on the chosen grid:**
    * BoneHub bones: `work/bones/<SUBJ>_bones_idc.seg.nrrd` is already on the coarse grid. For the fine grid, map
      the labels again as `12_seg_to_idc_grid.py` does.
@@ -73,7 +79,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
   include `dicom3tools`, so `dciodvfy` and `dcentvfy` are in `.venv/bin`.
   * `14_du_fetch.py` also needs Google Chrome; it opens a visible Chrome window.
   * Run scripts with `.venv/bin/python -I scripts/<n>_....py` from the repository root.
-* **Local data:** `work/` is not in git; about 27 GB on 2026-11-28. Every part is reproducible with the commands
+* **Local data:** `work/` is not in git; about 51 GB on 2026-11-30. Every part is reproducible with the commands
   in REPORT.md.
   * `dicom/`: the IDC CT series (2.0 GB). `series/`: per-series volumes (2.0 GB). `out/`: the 04 stitch.
   * `hf/`, `hf_image/`: BoneHub. `bones/`: merged and mapped bone labels.
@@ -85,6 +91,12 @@ the first release is a downsampled colour volume per subject, made from the IDC 
     * `qc/`: contact sheets and `orientation_check.png`.
   * `du/packages_<F|M>.txt`: the listings of DU's zip packages. `du/<F|M>/Aligned Cryosection-DICOM/` holds a
     few of DU's aligned DICOM slices. The full VHP-M package is in `~/Downloads/Aligned Cryosection-DICOM.zip`.
+  * `cryo/` also holds, since 2026-11-30:
+    * the realigned volumes `<SUBJ>_xc_rgb_1mm_aligned.{u8,json}` and `_aligned_slices.csv`;
+    * DU's offsets `VHP-F_du_offsets.csv`;
+    * the QC images in `qc/`.
+  * `xcdicom/`: the colour DICOM, as acquired (`sf`, `mf`) and realigned (`sf_aligned`, `mf_aligned`), about
+    11 GB.
   * `ctdicom/`: grid volumes, per-slice tables and the DICOM outputs (18 GB), with logs in `ctdicom/logs/`.
     The raw grid volumes of both grids are there as of 2026-11-28 (fine 3.2 GB each); delete the fine ones if
     disk is short, and rebuild them with `25`.
@@ -610,6 +622,17 @@ The model is our(p) = DU(R(−θ)(p − C − d) + C), with p = (row, column) in
 * **Tested on crops** (VHP-F slices 488–502, sf and mf): all checks pass. dciodvfy and dcentvfy show no
   errors, and the warnings are the same kinds as for 1101/1102. The as-acquired output of the changed 34 is
   identical to the released one, except UIDs and dates.
+* **Full run (2026-11-30, about 25 min for all four):** everything is in `work/xcdicom/<SUBJ>/{sf,mf}_aligned/`,
+  with logs in `work/xcdicom/logs/aligned_*`.
+  * VHP-F: 1730 sf files, 1.3 GB, and an mf file of 1.3 GB; 1249 slices moved.
+  * VHP-M: 1878 sf files, 1.5 GB, and an mf file of 1.4 GB; 1591 slices moved.
+  * All four pass every check of `35 --aligned --validate`.
+  * The validation counts are in `reports/xc_dicom_validation_<SUBJ>_<form>_aligned.csv`.
+* **SoftwareVersions in these files reads `8e6e278-dirty`.** Only the documentation was edited during the run;
+  the code was that commit's. After the run, 34 changed only the wording of the event source in the mf
+  ImageComments, to avoid nested parentheses.
+  * **Regenerate 1103/1104 in the final pass, together with 1101/1102.**
+* **Still to do:** the Slicer check (`36` needs `--aligned` support), OHIF, and the review items in "Next steps" 5.
 
 ### Future task: the 70 mm film series (user, 2026-11-29)
 

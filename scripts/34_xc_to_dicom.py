@@ -55,7 +55,8 @@ SERIES_NUMBER = {"sf": 1101, "mf": 1102, "sf-aligned": 1103, "mf-aligned": 1104}
 MANUFACTURER = "visible-human-dicom"          # this repository; TODO: its URL once it is public
 MODEL = "scripts/34_xc_to_dicom.py"
 DEVICE_SERIAL = "0"
-EVENT_SOURCE = {"DU": "from DU's aligned stack (Andreassen et al. 2023)", "slices": "estimated from clean slices"}
+EVENT_SOURCE = {"DU": "from the aligned stack of the University of Denver, Andreassen et al. 2023",
+                "slices": "estimated from clean slices"}
 
 
 def code(value, scheme, meaning):
