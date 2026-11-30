@@ -678,8 +678,9 @@ As for 1101/1102 (above), with these differences:
 * **Series:** 1103 (single-frame) and 1104 (multi-frame); SeriesDescription "… mm, realigned, …".
 * **Frame of Reference:** a new one, shared by both forms, because positions moved. The grid (IOP, IPP,
   spacing) and the PositionReferenceIndicator are kept, because z is unchanged.
-* **Derivation:** 125027 *Deformed for Registration* is added on the moved slices. CID 7203 has no code for a
-  rigid registration; this is the nearest one, and the text says the transform is rigid. The source photo
+* **Derivation:** NCIt C192383 *Rigid Image Registration* (coding scheme `NCIt`) is added on the moved
+  slices. The DICOM context group CID 7203 is extensible, and its nearest code, DCM 125027 *Deformed for
+  Registration*, would say the image was deformed. The source photo
   items of moved slices carry Spatial Locations Preserved NO.
 * **The transforms are in the files:**
   * sf: DerivationDescription and ImageComments give the segment and its transform;
@@ -697,7 +698,7 @@ As for 1101/1102 (above), with these differences:
   1101/1102.
 * **Realignment attributes:**
   * the new Frame of Reference is shared by both forms and differs from the source's;
-  * 125027 and Spatial Locations Preserved NO appear on exactly the moved slices (sf), or on the sources of
+  * C192383 and Spatial Locations Preserved NO appear on exactly the moved slices (sf), or on the sources of
     the moved frames (mf).
 * **Validators:** dciodvfy and dcentvfy report no errors, and the same warnings as for 1101/1102
   (`reports/xc_dicom_validation_<SUBJ>_<sf|mf>_aligned.csv`).

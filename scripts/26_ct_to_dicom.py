@@ -44,7 +44,7 @@ MF_LAYOUT = "z-ascending"   # part of the mf UIDs: the head-first frame order of
 GRID_UID = {"coarse": "coarse", "fine": "fine-rows-to-8"}
 SERIES_NUMBER = {("coarse", "sf"): 1001, ("coarse", "mf"): 1002, ("fine", "sf"): 1003, ("fine", "mf"): 1004}
 # Equipment that made the derived series (General / Enhanced General Equipment)
-MANUFACTURER = "visible-human-dicom"          # this repository; TODO: its URL once it is public
+MANUFACTURER = "visible-human-derived"          # this repository; TODO: its URL once it is public
 MODEL = "scripts/26_ct_to_dicom.py"
 DEVICE_SERIAL = "0"
 INTERCEPT = -1024
@@ -153,7 +153,7 @@ def derivation_text(r, sp, n_series):
            f"resampled from {r.native_spacing:g} mm to {sp:g} mm in-plane ("
            + (f"Gaussian anti-alias sigma {r.sigma:g} source px, " if r.sigma > 0 else "")
            + "bilinear, rounded)")
-    return (f"Whole-body CT stitched from {n_series} 1 mm IDC CT series (visible-human-dicom 25_ct_grid.py): "
+    return (f"Whole-body CT stitched from {n_series} 1 mm IDC CT series (visible-human-derived 25_ct_grid.py): "
             f"source NLM image {r.slice_location}, translated into the patient coordinates of the first "
             f"head-first series (new Frame of Reference) and {how}")
 

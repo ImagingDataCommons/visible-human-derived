@@ -10,7 +10,7 @@ With --aligned the output of 34 --aligned is checked against the realigned volum
   the normal (0,0,-1), i.e. frame i = slice k0 + i.
 * geometry: IOP, pixel spacing, IPP per slice/frame, PatientOrientation L\\A, Frame of Reference and
   study of the IDC full-colour series (--aligned: the new Frame of Reference of 34, not the source's).
-* --aligned: DCM 125027 in the derivation and Spatial Locations Preserved NO in the source items exactly
+* --aligned: NCIt C192383 (Rigid Image Registration) in the derivation and Spatial Locations Preserved NO in the source items exactly
   on the slices (frames) that were moved; the series number.
 * SimpleITK (GDCM) readback: voxels equal the volume, and each voxel's physical point equals the IPP of
   its slice plus its row and column offsets.
@@ -106,7 +106,7 @@ if a.form == "sf":
         if not common(ds):
             bad_common.append(k)
         mv = xc2dcm.moved(al, k)
-        if (("125027" in codes(ds)) != mv or any((it.get("SpatialLocationsPreserved") == "NO") != mv
+        if (("C192383" in codes(ds)) != mv or any((it.get("SpatialLocationsPreserved") == "NO") != mv
                                                  for it in ds.SourceImageSequence)):
             bad_al.append(k)
     check("pixels equal the volume (pydicom)", not bad_px, f"bad slices {bad_px[:10]}")
@@ -115,7 +115,7 @@ if a.form == "sf":
     check("size, RGB, XC, FoR, series number, study, PatientOrientation, DOI", not bad_common,
           f"bad {bad_common[:10]}")
     if a.aligned:
-        check("125027 and Spatial Locations Preserved NO exactly on the moved slices", not bad_al,
+        check("C192383 and Spatial Locations Preserved NO exactly on the moved slices", not bad_al,
               f"bad {bad_al[:10]}; {sum(xc2dcm.moved(al, int(r.slice)) for r in sl.itertuples())} moved")
     reader = sitk.ImageSeriesReader()
     reader.SetFileNames([str(f) for f in files])
@@ -143,8 +143,8 @@ else:
     check("size, RGB, XC, FoR, series number, study, PatientOrientation, DOI", common(ds))
     if a.aligned:
         mv = [xc2dcm.moved(al, int(r.slice)) for r in sl.itertuples() for _ in xc2dcm.sources(r, sop_of)]
-        check("125027, ImageComments, and Spatial Locations Preserved NO on the sources of moved frames",
-              ("125027" in codes(ds)) == any(mv) and "Segments" in ds.get("ImageComments", "")
+        check("C192383, ImageComments, and Spatial Locations Preserved NO on the sources of moved frames",
+              ("C192383" in codes(ds)) == any(mv) and "Segments" in ds.get("ImageComments", "")
               and [it.get("SpatialLocationsPreserved") == "NO" for it in ds.SourceImageSequence] == mv)
     img = sitk.ReadImage(str(files[0]))
 

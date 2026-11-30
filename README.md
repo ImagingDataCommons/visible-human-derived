@@ -1,4 +1,4 @@
-# visible-human-dicom
+# visible-human-derived
 
 Standard DICOM for the [NLM Visible Human Project](https://www.nlm.nih.gov/research/visible/visible_human.html)
 data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC), collection

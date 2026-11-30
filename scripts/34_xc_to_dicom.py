@@ -24,8 +24,9 @@ slices are the source photos block-averaged in place, not registered or moved.
 
 --aligned (series 1103 sf, 1104 mf): the realigned volume of 41. Its slices were moved in plane, segment
 by segment, by 2D rigid transforms (no scaling), so the series gets a new Frame of Reference (one for both
-forms). The grid (IOP, IPP, spacing) is that of the as-acquired series. The derivation adds DCM 125027
-"Deformed for Registration" (CID 7203; here a rigid transform) to the slices that were moved, and their
+forms). The grid (IOP, IPP, spacing) is that of the as-acquired series. The derivation adds NCIt C192383
+"Rigid Image Registration" to the slices that were moved (CID 7203 is extensible and has no rigid-registration
+code; DICOM's 125027 "Deformed for Registration" would say the image was deformed), and their
 Source Image Sequence items say Spatial Locations Preserved NO. The transform of each slice is written out
 (DerivationDescription and ImageComments for sf; ImageComments, segment by segment, for mf).
 
@@ -52,7 +53,7 @@ SC = "1.2.840.10008.5.1.4.1.1.7"
 TRUE_COLOR_MF_SC = "1.2.840.10008.5.1.4.1.1.7.4"
 UID_TAG = ["visible-human-xc-dicom", "v1"]   # fixed UID namespace label; change the version to get new UIDs
 SERIES_NUMBER = {"sf": 1101, "mf": 1102, "sf-aligned": 1103, "mf-aligned": 1104}
-MANUFACTURER = "visible-human-dicom"          # this repository; TODO: its URL once it is public
+MANUFACTURER = "visible-human-derived"          # this repository; TODO: its URL once it is public
 MODEL = "scripts/34_xc_to_dicom.py"
 DEVICE_SERIAL = "0"
 EVENT_SOURCE = {"DU": "from the aligned stack of the University of Denver, Andreassen et al. 2023",
@@ -67,7 +68,7 @@ def code(value, scheme, meaning):
 
 RESAMPLING = code("113085", "DCM", "Spatial resampling")
 MEAN = code("113049", "DCM", "Pixel by pixel mean")
-DEFORMED = code("125027", "DCM", "Deformed for Registration")
+RIGID_REG = code("C192383", "NCIt", "Rigid Image Registration")
 SOURCE_PURPOSE = code("121322", "DCM", "Source image for image processing operation")
 ACQ_EQUIPMENT = code("109101", "DCM", "Acquisition Equipment")
 
@@ -173,7 +174,7 @@ def derivation(r, meta, subj, srcs, al=None):
              "bilinear): " + segment_text(al, k))
     if moved(al, k):
         text += "; " + rule(al)
-        codes = codes + [DEFORMED]
+        codes = codes + [RIGID_REG]
     if r.n_photos == 0:
         text += "; every source photo at this position is black"
     assert len(text) <= 1024, len(text)
@@ -202,7 +203,7 @@ def base_dataset(ref, subj, form, sop_class, series_uid, meta, now, crop_tag, al
     ds.SeriesNumber = SERIES_NUMBER[form + ("-aligned" if al else "")] + (8000 if crop_tag else 0)
     ds.SeriesDate, ds.SeriesTime = ds.InstanceCreationDate, ds.InstanceCreationTime
     what = f"Full colour cryosections, {meta['pixel_spacing']:g} mm" + (", realigned" if al else "")
-    ds.SeriesDescription = (f"TEST {crop_tag} {form}: {what}" if crop_tag else
+    ds.SeriesDescription = (f"TEST {crop_tag} {form}: {what.replace('Full colour cryosections', 'colour')}" if crop_tag else
                             f"{what}, " + ("single-frame" if form == "sf" else "multi-frame"))
     assert len(ds.SeriesDescription) <= 64
     ds.BodyPartExamined = "WHOLEBODY"
@@ -330,7 +331,7 @@ def write_mf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now, al=None):
                  "segment is moved in plane by one 2D rigid transform (no scaling; bilinear interpolation); "
                  "Image Comments lists the segments and their transforms.")
         if any(m for _, m in all_src):
-            codes = codes + [DEFORMED]
+            codes = codes + [RIGID_REG]
         lines = [f"Realigned piecewise rigidly; {rule(al)}. Segments (frames; NLM mm; transform):"]
         for s in al["segments"]:
             ks = [int(r.slice) for r in rows if int(al["per"].loc[int(r.slice), "segment"]) == s["segment"]]

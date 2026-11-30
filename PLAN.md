@@ -5,6 +5,16 @@ gives the overview. Start a new working session by reading "Where things stand" 
 
 ## Where things stand (2026-11-30)
 
+**Repository name: `visible-human-derived`** (user, 2026-11-30). It replaces `visible-human-dicom`, because the
+originals are already DICOM in IDC, and this repository will hold derived volumes and the segmentations.
+* Updated so far: the README title, and `MANUFACTURER` in `26` and `34`.
+* The text "(visible-human-derived 25_ct_grid.py)" in the CT derivation description of `26` is also new.
+* The UID namespace labels (`visible-human-ct-dicom`, `visible-human-xc-dicom`) are kept, so UIDs do not
+  change.
+* The local folder is still `visible-human-dicom`, and there is no remote yet. Renaming the folder is the
+  user's step. Claude Code's project memory is keyed by the folder path.
+* DICOM already written says Manufacturer `visible-human-dicom` until it is regenerated.
+
 The work was developed in a subfolder of a private scratch repository and moved here on 2026-11-28, with its
 full git history (`git filter-repo --subdirectory-filter`). Commits before that date refer to paths under
 `visible-human/`, and to their old commit hashes.
@@ -41,7 +51,8 @@ the first release is a downsampled colour volume per subject, made from the IDC 
 3. **OHIF check**, not done yet: both forms, including MPR. Use https://viewer.ohif.org/local (files stay in the
    browser). Uploading to a test DICOMweb store for the IDC viewer is a separate decision.
 4. **Values to review once more before publishing:**
-   * Manufacturer and model;
+   * Manufacturer and model: Manufacturer is now `visible-human-derived`; set it to the repository URL once
+     that exists;
    * SeriesDescription; SeriesNumber 1001/1002 for coarse and 1003/1004 for fine (single-frame/multi-frame);
    * the UID root, which is pydicom's `1.2.826.0.1.3680043.8.498`;
    * the Clinical Trial Subject values (sponsor, protocol ID and name);
@@ -50,7 +61,6 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * As acquired (1101/1102) and realigned (1103/1104): checks in 3D Slicer (`36_xc_slicer_check.py`, after the
      user starts the MCP server) and in OHIF. `36` needs `--aligned` support for 1103/1104.
    * Before publishing, review:
-     * the derivation code 125027 for a rigid transform;
      * whether both versions go into the release;
      * the uncertainty statements (block boundaries about 1 px; VHP-M 2435 dy about ±1 px).
 6. **SEGs on the chosen grid:**
@@ -65,7 +75,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
 8. **Publication** (the CT and the downsampled colour cryosections together):
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
    * IDC submission.
-   * Release this repository together with the data.
+   * Release this repository, `visible-human-derived`, together with the data.
 9. **Smaller items:**
    * `data/ct_headers.pkl` is a pandas pickle. For a public repository, CSV or Parquet is safer, because
      loading a pickle can execute code.
@@ -610,15 +620,18 @@ The model is our(p) = DU(R(−θ)(p − C − d) + C), with p = (row, column) in
   unchanged.
 * **Grid:** the same as the as-acquired series.
 * **Derivation:**
-  * Codes: 113085 Spatial resampling, 113049 Pixel by pixel mean, and 125027 "Deformed for Registration"
-    (CID 7203, which has no rigid-registration code). 125027 goes only on the slices that were moved;
-    reconsider it before publishing.
+  * Codes: 113085 Spatial resampling, 113049 Pixel by pixel mean, and, on the slices that were moved,
+    NCIt C192383 "Rigid Image Registration" (user, 2026-11-30).
+    * CID 7203 has no rigid-registration code. The first version used DCM 125027 "Deformed for Registration",
+      which says the image was deformed.
+    * NCIt is a DICOM coding scheme, and CID 7203 is extensible. dciodvfy accepts the code with no message.
+    * The files written on 2026-11-30 still carry 125027; the final regeneration replaces it.
   * The source photos are referenced as before. On moved slices, their items carry Spatial Locations
     Preserved NO.
 * **Transforms in the files:** sf gives the segment and transform of each slice in DerivationDescription and
   ImageComments; mf lists every segment and the source of each event in ImageComments.
 * **Checks:** `35_xc_dicom_qc.py --aligned` also checks the new Frame of Reference, the series number, and
-  that 125027 and Spatial Locations Preserved NO appear exactly on the moved slices.
+  that C192383 and Spatial Locations Preserved NO appear exactly on the moved slices.
 * **Tested on crops** (VHP-F slices 488–502, sf and mf): all checks pass. dciodvfy and dcentvfy show no
   errors, and the warnings are the same kinds as for 1101/1102. The as-acquired output of the changed 34 is
   identical to the released one, except UIDs and dates.
