@@ -1,12 +1,17 @@
 """Check a DICOM output of 34_xc_to_dicom.py against the colour volume of 33_xc_downsample.py.
 
-    35_xc_dicom_qc.py <VHP-F|VHP-M> <sf|mf> <cryo dir> <out dir> [--crop k0:k1] [--validate <reports dir>]
+    35_xc_dicom_qc.py <VHP-F|VHP-M> <sf|mf> <cryo dir> <out dir> [--aligned] [--crop k0:k1]
+                      [--validate <reports dir>]
+
+With --aligned the output of 34 --aligned is checked against the realigned volume of 41_xc_realign.py.
 
 * frame size: 405 x 680, and Rows x Columns a multiple of 8 (BINARY SEG frames on byte boundaries).
 * pixels: every slice (sf) or frame (mf), read with pydicom, equals the volume; mf frames run along
   the normal (0,0,-1), i.e. frame i = slice k0 + i.
 * geometry: IOP, pixel spacing, IPP per slice/frame, PatientOrientation L\\A, Frame of Reference and
-  study of the IDC full-colour series.
+  study of the IDC full-colour series (--aligned: the new Frame of Reference of 34, not the source's).
+* --aligned: DCM 125027 in the derivation and Spatial Locations Preserved NO in the source items exactly
+  on the slices (frames) that were moved; the series number.
 * SimpleITK (GDCM) readback: voxels equal the volume, and each voxel's physical point equals the IPP of
   its slice plus its row and column offsets.
 * provenance: the Source Image Sequence holds the IDC photos 34 says it should (the non-black photos
@@ -40,19 +45,17 @@ ap.add_argument("subj", choices=["VHP-F", "VHP-M"])
 ap.add_argument("form", choices=["sf", "mf"])
 ap.add_argument("cryo", type=Path)
 ap.add_argument("out", type=Path)
+ap.add_argument("--aligned", action="store_true")
 ap.add_argument("--crop")
 ap.add_argument("--validate", type=Path, metavar="REPORTS_DIR")
 a = ap.parse_args()
 
-stem = a.cryo / f"{a.subj}_xc_rgb_1mm"
-meta = json.loads(stem.with_suffix(".json").read_text())
-vol = np.memmap(stem.with_suffix(".u8"), dtype=np.uint8, mode="r", shape=tuple(meta["shape"]))
-sl = pd.read_csv(f"{stem}_slices.csv", dtype={"black_instance_numbers": str, "instance_numbers": str})
-sl = sl.sort_values("slice").reset_index(drop=True)
-k0, k1 = (int(v) for v in a.crop.split(":")) if a.crop else (0, meta["shape"][0])
-sl = sl[(sl.slice >= k0) & (sl.slice < k1)].reset_index(drop=True)
-assert (sl.slice.values == np.arange(k0, k1)).all(), "volume slices missing"
-tag = f"_crop{k0}-{k1}" if a.crop else ""
+crop = tuple(int(v) for v in a.crop.split(":")) if a.crop else None
+vol, meta, sl, al = xc2dcm.read_volume(a.cryo, a.subj, a.aligned, crop)
+k0, k1 = crop or (0, meta["shape"][0])
+tag = ("_aligned" if a.aligned else "") + (f"_crop{k0}-{k1}" if a.crop else "")
+for_uid = xc2dcm.aligned_for_uid(a.subj) if a.aligned else meta["frame_of_reference_uid"]
+series_number = xc2dcm.SERIES_NUMBER[a.form + ("-aligned" if a.aligned else "")] + (8000 if a.crop else 0)
 d = a.out / a.subj / (a.form + tag)
 files = sorted(d.glob("*.dcm"))
 h = pd.read_csv(a.cryo / "xc_headers.csv", usecols=["SeriesInstanceUID", "InstanceNumber", "SOPInstanceUID"])
@@ -73,9 +76,13 @@ def ipp(r):
     return np.array([*meta["ipp_xy"], r.ipp_z])
 
 
+def codes(ds):
+    return [c.CodeValue for c in ds.DerivationCodeSequence]
+
+
 def common(ds):
     return (ds.Rows == 405 and ds.Columns == 680 and ds.SamplesPerPixel == 3 and ds.PhotometricInterpretation == "RGB"
-            and ds.Modality == "XC" and ds.FrameOfReferenceUID == meta["frame_of_reference_uid"]
+            and ds.Modality == "XC" and ds.FrameOfReferenceUID == for_uid and ds.SeriesNumber == series_number
             and ds.StudyInstanceUID == meta["study_uid"] and list(ds.PatientOrientation) == ["L", "A"]
             and ds.OtherClinicalTrialProtocolIDsSequence[0].ClinicalTrialProtocolID == DATASET_DOI)
 
@@ -83,7 +90,7 @@ def common(ds):
 check("frame size 405 x 680, multiple of 8", 405 * 680 % 8 == 0)
 if a.form == "sf":
     check("one file per slice", len(files) == len(sl), f"{len(files)} files, {len(sl)} slices")
-    bad_px, bad_geo, bad_src, bad_common = [], [], [], []
+    bad_px, bad_geo, bad_src, bad_common, bad_al = [], [], [], [], []
     for f, r in zip(files, sl.itertuples()):
         ds = pydicom.dcmread(f)
         k = int(r.slice)
@@ -98,10 +105,18 @@ if a.form == "sf":
             bad_src.append(k)
         if not common(ds):
             bad_common.append(k)
+        mv = xc2dcm.moved(al, k)
+        if (("125027" in codes(ds)) != mv or any((it.get("SpatialLocationsPreserved") == "NO") != mv
+                                                 for it in ds.SourceImageSequence)):
+            bad_al.append(k)
     check("pixels equal the volume (pydicom)", not bad_px, f"bad slices {bad_px[:10]}")
     check("IPP, IOP, spacing, InstanceNumber", not bad_geo, f"bad slices {bad_geo[:10]}")
     check("Source Image Sequence = source photos", not bad_src, f"bad slices {bad_src[:10]}")
-    check("size, RGB, XC, FoR, study, PatientOrientation, DOI", not bad_common, f"bad {bad_common[:10]}")
+    check("size, RGB, XC, FoR, series number, study, PatientOrientation, DOI", not bad_common,
+          f"bad {bad_common[:10]}")
+    if a.aligned:
+        check("125027 and Spatial Locations Preserved NO exactly on the moved slices", not bad_al,
+              f"bad {bad_al[:10]}; {sum(xc2dcm.moved(al, int(r.slice)) for r in sl.itertuples())} moved")
     reader = sitk.ImageSeriesReader()
     reader.SetFileNames([str(f) for f in files])
     img = reader.Execute()
@@ -125,7 +140,12 @@ else:
     want_src = [s for r in sl.itertuples() for _, s in xc2dcm.sources(r, sop_of)]
     check("Source Image Sequence = source photos in frame order",
           [it.ReferencedSOPInstanceUID for it in ds.SourceImageSequence] == want_src, f"{len(want_src)} items")
-    check("size, RGB, XC, FoR, study, PatientOrientation, DOI", common(ds))
+    check("size, RGB, XC, FoR, series number, study, PatientOrientation, DOI", common(ds))
+    if a.aligned:
+        mv = [xc2dcm.moved(al, int(r.slice)) for r in sl.itertuples() for _ in xc2dcm.sources(r, sop_of)]
+        check("125027, ImageComments, and Spatial Locations Preserved NO on the sources of moved frames",
+              ("125027" in codes(ds)) == any(mv) and "Segments" in ds.get("ImageComments", "")
+              and [it.get("SpatialLocationsPreserved") == "NO" for it in ds.SourceImageSequence] == mv)
     img = sitk.ReadImage(str(files[0]))
 
 # SimpleITK: voxels and physical points

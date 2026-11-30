@@ -11,12 +11,14 @@ Model: b(p) = a(S^-1 p), S(q) = R(theta) (q - C) + C + d, p = (row, column) in p
 the anatomy of slice b is that of slice a rotated by theta about C and moved by d = (dy, dx). Scale is 1:
 nothing in the acquisition changes the scale, and a fitted scale picks up the tapering of the anatomy.
 
-For each event, S is fitted for 9 pairs across it (the 3 clean slices nearest to it on each side), and
-for pairs at the same separations inside the clean ranges on either side (4 per separation at a block
-boundary, 2 at a jump), which measure how the anatomy itself changes with distance. The fit: a grid of
-rotations with phase correlation, then Powell on the NCC of the luma gradient inside the tissue of slice a.
-The anatomical change per mm is fitted through the origin, per parameter, and removed from each pair across
-the event: S_pair = S_anatomy S_event. The event transform is the median over the 9 pairs.
+For each event, S is fitted for pairs across it, from the 3 clean slices nearest to it on each side (all 9
+at a block boundary; at a jump only the 6 that are at most 3 mm apart, because where the anatomy changes
+fast, e.g. the neck, pairs 4-5 mm apart no longer match), and for pairs at the same separations inside the
+clean ranges on either side (4 per separation at a block boundary, 2 at a jump), which measure how the
+anatomy itself changes with distance. The fit: a grid of rotations with phase correlation, then Powell on
+the NCC of the luma gradient inside the tissue of slice a. The anatomical change per mm is the median, per
+parameter, of (parameter / separation) over the pairs inside the blocks, and is removed from each pair
+across the event: S_pair = S_anatomy S_event. The event transform is the median over the pairs across it.
 
 DU (VHP-F only): DU's VHP-F stack applies one rigid transform per block (39_xc_du_offsets.py), here as
 DU_T (aligned frame -> as acquired). Across an event between DU blocks A and B, DU's transform is
@@ -154,6 +156,8 @@ t0 = time.time()
 for lastA, firstB, kind, (a0, a1), (b0, b1) in EVENTS:
     name = f"{lastA}|{firstB}"
     cross = [(a, b) for a in (a1, a1 - 1, a1 - 2) for b in (b0, b0 + 1, b0 + 2)]
+    if kind == "jump":
+        cross = [(a, b) for a, b in cross if b - a <= 3]
     seps = sorted({b - a for a, b in cross})
     offs = (0, 2) if kind == "block" else (0,)
     within = []
@@ -170,7 +174,7 @@ for lastA, firstB, kind, (a0, a1), (b0, b1) in EVENTS:
         pairs.append(dict(event=name, kind="within", a=a, b=b, sep=b - a, theta=q[0], dy=q[1], dx=q[2],
                           ncc_fit=v, ncc_identity=v0))
     drift = np.array(drift)
-    rate = (drift[:, 1:] * drift[:, :1]).sum(0) / (drift[:, :1] ** 2).sum()
+    rate = np.median(drift[:, 1:] / drift[:, :1], axis=0)
     TA, TB = du_mat(lastA), du_mat(firstB)
     du_rel = TB @ np.linalg.inv(TA) if TA is not None and TB is not None else None
     est = []

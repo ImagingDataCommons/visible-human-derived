@@ -1,6 +1,7 @@
-"""Write the 1 mm colour cryosection volume of 33_xc_downsample.py as DICOM.
+"""Write the 1 mm colour cryosection volume of 33_xc_downsample.py as DICOM, as acquired or realigned
+(41_xc_realign.py).
 
-    34_xc_to_dicom.py <VHP-F|VHP-M> <sf|mf> <cryo dir> <out dir> [--crop k0:k1]
+    34_xc_to_dicom.py <VHP-F|VHP-M> <sf|mf> <cryo dir> <out dir> [--aligned] [--crop k0:k1]
 
 sf: Secondary Capture Image Storage, one instance per slice, with the Image Plane module and the
     Frame of Reference module; each slice lists the IDC photos it was averaged from (Source Image Sequence).
@@ -11,16 +12,24 @@ mf: Multi-frame True Color Secondary Capture Image Storage, one instance with al
     (see 26_ct_to_dicom.py). With IOP (1,0,0, 0,-1,0) the normal is (0,0,-1), toward the feet, so
     frame 1 is the most superior slice and frame n the most inferior (unlike the CT). The functional groups
     cannot carry per-frame source references, so all source photos are listed once, in frame order,
-    in the image-level Source Image Sequence; each frame shares the Frame of Reference of its sources,
-    so its sources are also the photos at its position.
+    in the image-level Source Image Sequence.
 
-Both forms go into the IDC cryosection (XC) study of the subject, as new series, and use the Frame of
-Reference of the IDC full-colour series: the slices are the source photos block-averaged in place, not
-registered or moved. Modality XC. RGB, 8 bit, pixel-interleaved, uncompressed. Every instance carries
-the dataset DOI (vhp.trial_context). UIDs are deterministic (see 26_ct_to_dicom.py); a --crop test
-output gets its own UIDs, a "TEST" SeriesDescription and SeriesNumber + 8000.
+Both forms go into the IDC cryosection (XC) study of the subject, as new series. Modality XC. RGB, 8 bit,
+pixel-interleaved, uncompressed. Every instance carries the dataset DOI (vhp.trial_context). UIDs are
+deterministic (see 26_ct_to_dicom.py); a --crop test output gets its own UIDs, a "TEST" SeriesDescription
+and SeriesNumber + 8000.
 
-Output: <out dir>/<SUBJ>/<form>[_crop<k0>-<k1>]/"""
+As acquired (series 1101 sf, 1102 mf): the Frame of Reference of the IDC full-colour series, because the
+slices are the source photos block-averaged in place, not registered or moved.
+
+--aligned (series 1103 sf, 1104 mf): the realigned volume of 41. Its slices were moved in plane, segment
+by segment, by 2D rigid transforms (no scaling), so the series gets a new Frame of Reference (one for both
+forms). The grid (IOP, IPP, spacing) is that of the as-acquired series. The derivation adds DCM 125027
+"Deformed for Registration" (CID 7203; here a rigid transform) to the slices that were moved, and their
+Source Image Sequence items say Spatial Locations Preserved NO. The transform of each slice is written out
+(DerivationDescription and ImageComments for sf; ImageComments, segment by segment, for mf).
+
+Output: <out dir>/<SUBJ>/<form>[_aligned][_crop<k0>-<k1>]/"""
 import argparse
 import datetime
 import functools
@@ -42,10 +51,11 @@ from vhp import trial_context
 SC = "1.2.840.10008.5.1.4.1.1.7"
 TRUE_COLOR_MF_SC = "1.2.840.10008.5.1.4.1.1.7.4"
 UID_TAG = ["visible-human-xc-dicom", "v1"]   # fixed UID namespace label; change the version to get new UIDs
-SERIES_NUMBER = {"sf": 1101, "mf": 1102}
+SERIES_NUMBER = {"sf": 1101, "mf": 1102, "sf-aligned": 1103, "mf-aligned": 1104}
 MANUFACTURER = "visible-human-dicom"          # this repository; TODO: its URL once it is public
 MODEL = "scripts/34_xc_to_dicom.py"
 DEVICE_SERIAL = "0"
+EVENT_SOURCE = {"DU": "from DU's aligned stack (Andreassen et al. 2023)", "slices": "estimated from clean slices"}
 
 
 def code(value, scheme, meaning):
@@ -56,12 +66,18 @@ def code(value, scheme, meaning):
 
 RESAMPLING = code("113085", "DCM", "Spatial resampling")
 MEAN = code("113049", "DCM", "Pixel by pixel mean")
+DEFORMED = code("125027", "DCM", "Deformed for Registration")
 SOURCE_PURPOSE = code("121322", "DCM", "Source image for image processing operation")
 ACQ_EQUIPMENT = code("109101", "DCM", "Acquisition Equipment")
 
 
 def uid(*parts):
     return generate_uid(entropy_srcs=UID_TAG + [str(p) for p in parts])
+
+
+def aligned_for_uid(subj):
+    """The Frame of Reference of the realigned series (both forms)."""
+    return uid(subj, "aligned", "frame-of-reference")
 
 
 @functools.lru_cache(maxsize=None)
@@ -77,14 +93,27 @@ def fmt(v):
     return f"{v:.6f}".rstrip("0").rstrip(".")
 
 
-def read_volume(cryo, subj):
+def read_volume(cryo, subj, aligned=False, crop=None):
+    """(volume, metadata of 33, slice table, alignment or None). Without crop the volume must be complete;
+    with crop (k0, k1) only those slices."""
     stem = cryo / f"{subj}_xc_rgb_1mm"
     meta = json.loads(stem.with_suffix(".json").read_text())
-    vol = np.memmap(stem.with_suffix(".u8"), dtype=np.uint8, mode="r", shape=tuple(meta["shape"]))
     sl = pd.read_csv(f"{stem}_slices.csv", dtype={"black_instance_numbers": str, "instance_numbers": str})
     sl = sl.sort_values("slice").reset_index(drop=True)
-    assert len(sl) == meta["shape"][0] and (sl.slice.values == np.arange(len(sl))).all(), "volume not complete"
-    return vol, meta, sl
+    k0, k1 = crop or (0, meta["shape"][0])
+    sl = sl[(sl.slice >= k0) & (sl.slice < k1)].reset_index(drop=True)
+    assert (sl.slice.values == np.arange(k0, k1)).all(), "volume slices missing"
+    al = None
+    if aligned:
+        astem = cryo / f"{subj}_xc_rgb_1mm_aligned"
+        ameta = json.loads(astem.with_suffix(".json").read_text())
+        assert ameta["shape"] == meta["shape"] and ameta["frame_of_reference_uid"] == meta["frame_of_reference_uid"]
+        per = pd.read_csv(f"{astem}_slices.csv").set_index("slice")
+        assert len(per) == meta["shape"][0], "realigned volume not complete"
+        al = dict(ameta["alignment"], per=per, for_uid=aligned_for_uid(subj))
+        stem = astem
+    vol = np.memmap(stem.with_suffix(".u8"), dtype=np.uint8, mode="r", shape=tuple(meta["shape"]))
+    return vol, meta, sl, al
 
 
 def sources(r, sop_of):
@@ -96,27 +125,66 @@ def sources(r, sop_of):
     return [(i, sop_of[i]) for i in used]
 
 
-def source_item(sop):
+def moved(al, k):
+    return al is not None and int(al["per"].loc[k, "segment"]) != al["reference_segment"]
+
+
+def source_item(sop, spatial_moved=False):
     s = Dataset()
     s.ReferencedSOPClassUID = SC
     s.ReferencedSOPInstanceUID = sop
     s.PurposeOfReferenceCodeSequence = Sequence([SOURCE_PURPOSE])
+    if spatial_moved:
+        s.SpatialLocationsPreserved = "NO"
     return s
 
 
-def derivation(r, meta, subj, srcs):
+def rule(al):
+    c = al["centre_row_col"]
+    return ("pixel p = (row, column) shows the block-mean image at R(theta) (p - C) + C + (dy, dx), "
+            f"R(theta) = [cos -sin; sin cos] on (row, column), C = ({fmt(c[0])}, {fmt(c[1])}) px")
+
+
+def segment_text(al, k):
+    p = al["per"].loc[k]
+    i = int(p.segment)
+    s = al["segments"][i]
+    head = f"segment {i + 1} of {len(al['segments'])} (NLM mm {s['first_mm']}-{s['last_mm']})"
+    if i == al["reference_segment"]:
+        return head + ", the reference segment: not moved"
+    return head + f", moved by theta {p.theta:+.3f} deg, (dy, dx) ({p.dy:+.3f}, {p.dx:+.3f}) px"
+
+
+def derivation(r, meta, subj, srcs, al=None):
     sp = meta["pixel_spacing"]
     photos = ", ".join(f"NLM image {i // 10}{'abc'[i % 10]}" if subj == "VHP-F" else f"NLM image {i}"
                        for i, _ in srcs)
     text = (f"Mean of each 3x3 block of source pixels ({meta['source_pixel_spacing']:g} mm to {sp:g} mm) of "
-            + (f"the mean of {len(srcs)} photos" if len(srcs) > 1 else "one photo")
-            + f" ({photos}); positions as in the source (same Frame of Reference)")
+            + (f"the mean of {len(srcs)} photos" if len(srcs) > 1 else "one photo") + f" ({photos}); ")
+    codes = [RESAMPLING, MEAN] if len(srcs) > 1 else [RESAMPLING]
+    if al is None:
+        text += "positions as in the source (same Frame of Reference)"
+        if r.n_photos == 0:
+            text += "; every source photo at this position is black"
+        return text[:1024], codes
+    k = int(r.slice)
+    text += ("then realigned piecewise rigidly (new Frame of Reference; 2D rigid transforms, no scaling, "
+             "bilinear): " + segment_text(al, k))
+    if moved(al, k):
+        text += "; " + rule(al)
+        codes = codes + [DEFORMED]
     if r.n_photos == 0:
         text += "; every source photo at this position is black"
-    return text[:1024], ([RESAMPLING, MEAN] if len(srcs) > 1 else [RESAMPLING])
+    assert len(text) <= 1024, len(text)
+    return text, codes
 
 
-def base_dataset(ref, subj, form, sop_class, series_uid, meta, now, crop_tag):
+def events_text(al):
+    return "; ".join(f"NLM mm {e['event']} ({'jump of the picture' if e['kind'] == 'jump' else 'block boundary'}, "
+                     f"{EVENT_SOURCE[e['source']]})" for e in al["events"])
+
+
+def base_dataset(ref, subj, form, sop_class, series_uid, meta, now, crop_tag, al=None):
     ds = Dataset()
     ds.file_meta = FileMetaDataset()
     ds.file_meta.TransferSyntaxUID = ExplicitVRLittleEndian
@@ -130,17 +198,21 @@ def base_dataset(ref, subj, form, sop_class, series_uid, meta, now, crop_tag):
     # General Series
     ds.Modality = "XC"
     ds.SeriesInstanceUID = series_uid
-    ds.SeriesNumber = SERIES_NUMBER[form] + (8000 if crop_tag else 0)
+    ds.SeriesNumber = SERIES_NUMBER[form + ("-aligned" if al else "")] + (8000 if crop_tag else 0)
     ds.SeriesDate, ds.SeriesTime = ds.InstanceCreationDate, ds.InstanceCreationTime
-    what = f"Full colour cryosections, {meta['pixel_spacing']:g} mm"
+    what = f"Full colour cryosections, {meta['pixel_spacing']:g} mm" + (", realigned" if al else "")
     ds.SeriesDescription = (f"TEST {crop_tag} {form}: {what}" if crop_tag else
                             f"{what}, " + ("single-frame" if form == "sf" else "multi-frame"))
     assert len(ds.SeriesDescription) <= 64
     ds.BodyPartExamined = "WHOLEBODY"
-    # Frame of Reference: that of the IDC full-colour series
-    ds.FrameOfReferenceUID = meta["frame_of_reference_uid"]
-    assert ds.FrameOfReferenceUID == ref.FrameOfReferenceUID
-    ds.PositionReferenceIndicator = ref.get("PositionReferenceIndicator", "")
+    # Frame of Reference: that of the IDC full-colour series, or a new one for the realigned series
+    if al is None:
+        ds.FrameOfReferenceUID = meta["frame_of_reference_uid"]
+        assert ds.FrameOfReferenceUID == ref.FrameOfReferenceUID
+    else:
+        ds.FrameOfReferenceUID = al["for_uid"]
+        assert ds.FrameOfReferenceUID != ref.FrameOfReferenceUID
+    ds.PositionReferenceIndicator = ref.get("PositionReferenceIndicator", "")   # z is not changed
     # General Equipment: the software that made this series; the camera is contributing equipment
     ds.Manufacturer = MANUFACTURER
     ds.ManufacturerModelName = MODEL
@@ -176,22 +248,25 @@ def ipp(meta, r):
     return [fmt(meta["ipp_xy"][0]), fmt(meta["ipp_xy"][1]), fmt(r.ipp_z)]
 
 
-def write_sf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now):
-    series_uid = uid(subj, "sf", crop_tag, "series")
+def write_sf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now, al=None):
+    key = "sf" + ("-aligned" if al else "")
+    series_uid = uid(subj, key, crop_tag, "series")
     for r in sl.itertuples():
         k = int(r.slice)
-        ds = base_dataset(ref, subj, "sf", SC, series_uid, meta, now, crop_tag)
-        ds.SOPInstanceUID = uid(subj, "sf", crop_tag, "instance", k)
+        ds = base_dataset(ref, subj, "sf", SC, series_uid, meta, now, crop_tag, al)
+        ds.SOPInstanceUID = uid(subj, key, crop_tag, "instance", k)
         ds.file_meta.MediaStorageSOPClassUID = SC
         ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
         ds.InstanceNumber = k + 1
         ds.ContentDate, ds.ContentTime = ds.InstanceCreationDate, ds.InstanceCreationTime
         srcs = sources(r, sop_of)
-        ds.DerivationDescription, codes = derivation(r, meta, subj, srcs)
+        ds.DerivationDescription, codes = derivation(r, meta, subj, srcs, al)
         ds.DerivationCodeSequence = Sequence(codes)
-        ds.SourceImageSequence = Sequence([source_item(s) for _, s in srcs])
+        ds.SourceImageSequence = Sequence([source_item(s, moved(al, k)) for _, s in srcs])
         ds.ImageComments = f"NLM slice location {r.slice_location:g}; {r.n_photos} photos averaged" + (
             f", {r.n_black} black photos left out" if r.n_black and r.n_photos else "")
+        if al:
+            ds.ImageComments += "; realigned: " + segment_text(al, k)
         # Image Plane
         ds.PixelSpacing = [fmt(meta["pixel_spacing"])] * 2
         ds.ImageOrientationPatient = meta["image_orientation_patient"]
@@ -219,10 +294,11 @@ def ds_item(**kw):
     return d
 
 
-def write_mf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now):
-    series_uid = uid(subj, "mf", crop_tag, "series")
-    ds = base_dataset(ref, subj, "mf", TRUE_COLOR_MF_SC, series_uid, meta, now, crop_tag)
-    ds.SOPInstanceUID = uid(subj, "mf", crop_tag, "instance")
+def write_mf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now, al=None):
+    key = "mf" + ("-aligned" if al else "")
+    series_uid = uid(subj, key, crop_tag, "series")
+    ds = base_dataset(ref, subj, "mf", TRUE_COLOR_MF_SC, series_uid, meta, now, crop_tag, al)
+    ds.SOPInstanceUID = uid(subj, key, crop_tag, "instance")
     ds.file_meta.MediaStorageSOPClassUID = TRUE_COLOR_MF_SC
     ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
     ds.InstanceNumber = 1
@@ -233,21 +309,44 @@ def write_mf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now):
     d = [float(np.dot([*meta["ipp_xy"], r.ipp_z], normal)) for r in rows]
     assert all(abs(b - a - 1) < 1e-3 for a, b in zip(d, d[1:])), "frames must step +1 mm along the normal"
     n = len(rows)
+    k0 = int(rows[0].slice)
     # General Image: derivation and all sources, in frame order
     all_src, multi = [], False
     for r in rows:
         s = sources(r, sop_of)
         multi |= len(s) > 1
-        all_src += [x for _, x in s]
+        all_src += [(x, moved(al, int(r.slice))) for _, x in s]
     sp = meta["pixel_spacing"]
-    ds.DerivationDescription = (
-        f"Each frame is the mean of each 3x3 block of source pixels ({meta['source_pixel_spacing']:g} mm to "
-        f"{sp:g} mm) of " + ("the mean of the photos of one NLM mm (black photos left out)" if multi else
-                             "one photo")
-        + "; positions as in the source (same Frame of Reference). Frame 1 is the most superior slice; the "
-          "Source Image Sequence lists the source photos in frame order")
-    ds.DerivationCodeSequence = Sequence([RESAMPLING, MEAN] if multi else [RESAMPLING])
-    ds.SourceImageSequence = Sequence([source_item(s) for s in all_src])
+    text = (f"Each frame is the mean of each 3x3 block of source pixels ({meta['source_pixel_spacing']:g} mm to "
+            f"{sp:g} mm) of " + ("the mean of the photos of one NLM mm (black photos left out)" if multi else
+                                 "one photo"))
+    codes = [RESAMPLING, MEAN] if multi else [RESAMPLING]
+    if al is None:
+        text += "; positions as in the source (same Frame of Reference)."
+    else:
+        text += (f"; then realigned piecewise rigidly (new Frame of Reference): the stack is split at "
+                 f"{len(al['events'])} events (jumps of the picture and block boundaries) into segments, and each "
+                 "segment is moved in plane by one 2D rigid transform (no scaling; bilinear interpolation); "
+                 "Image Comments lists the segments and their transforms.")
+        if any(m for _, m in all_src):
+            codes = codes + [DEFORMED]
+        lines = [f"Realigned piecewise rigidly; {rule(al)}. Segments (frames; NLM mm; transform):"]
+        for s in al["segments"]:
+            ks = [int(r.slice) for r in rows if int(al["per"].loc[int(r.slice), "segment"]) == s["segment"]]
+            if not ks:
+                continue
+            p = al["per"].loc[ks[0]]
+            lines.append(f"frames {ks[0] - k0 + 1}-{ks[-1] - k0 + 1}; mm {s['first_mm']}-{s['last_mm']}; "
+                         + ("reference, not moved" if s["segment"] == al["reference_segment"] else
+                            f"theta {p.theta:+.3f} deg, (dy, dx) ({p.dy:+.3f}, {p.dx:+.3f}) px"))
+        lines.append("Events: " + events_text(al) + ".")
+        ds.ImageComments = "\n".join(lines)
+        assert len(ds.ImageComments) <= 10240
+    ds.DerivationDescription = text + (" Frame 1 is the most superior slice; the Source Image Sequence lists the "
+                                       "source photos in frame order")
+    assert len(ds.DerivationDescription) <= 1024, len(ds.DerivationDescription)
+    ds.DerivationCodeSequence = Sequence(codes)
+    ds.SourceImageSequence = Sequence([source_item(s, m) for s, m in all_src])
     # Multi-frame, SC Multi-frame Image (Frame Increment Pointer -> Slice Location Vector)
     ds.NumberOfFrames = n
     ds.FrameIncrementPointer = 0x00182005
@@ -261,14 +360,13 @@ def write_mf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now):
     ds.PerFrameFunctionalGroupsSequence = Sequence([
         ds_item(PlanePositionSequence=Sequence([ds_item(ImagePositionPatient=ipp(meta, r))])) for r in rows])
     # Pixel Data: frame i (0-based) = slice k0 + i
-    k0 = int(rows[0].slice)
     assert [int(r.slice) for r in rows] == list(range(k0, k0 + n))
     px = np.ascontiguousarray(vol[k0:k0 + n])
     assert px.nbytes < 2**32 - 2, "uncompressed Pixel Data over the 32-bit length limit"
     ds.PixelData = px.tobytes()
     ds["PixelData"].VR = "OB"
     del px
-    ds.save_as(outdir / f"{subj}_xc_rgb_1mm_mf.dcm", enforce_file_format=True)
+    ds.save_as(outdir / f"{subj}_xc_rgb_1mm{'_aligned' if al else ''}_mf.dcm", enforce_file_format=True)
     return series_uid
 
 
@@ -278,34 +376,26 @@ def main():
     ap.add_argument("form", choices=["sf", "mf"])
     ap.add_argument("cryo", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--aligned", action="store_true")
     ap.add_argument("--crop")
     a = ap.parse_args()
-    if a.crop:   # a partial volume is allowed for a crop: only the slices in the crop must be done
-        stem = a.cryo / f"{a.subj}_xc_rgb_1mm"
-        meta = json.loads(stem.with_suffix(".json").read_text())
-        vol = np.memmap(stem.with_suffix(".u8"), dtype=np.uint8, mode="r", shape=tuple(meta["shape"]))
-        sl = pd.read_csv(f"{stem}_slices.csv", dtype={"black_instance_numbers": str, "instance_numbers": str})
-        k0, k1 = (int(v) for v in a.crop.split(":"))
-        sl = sl[(sl.slice >= k0) & (sl.slice < k1)].sort_values("slice").reset_index(drop=True)
-        assert (sl.slice.values == np.arange(k0, k1)).all(), "crop slices not all done"
-        crop_tag = f"crop{k0}-{k1}"
-    else:
-        vol, meta, sl = read_volume(a.cryo, a.subj)
-        crop_tag = ""
+    crop = tuple(int(v) for v in a.crop.split(":")) if a.crop else None
+    vol, meta, sl, al = read_volume(a.cryo, a.subj, a.aligned, crop)
+    crop_tag = f"crop{crop[0]}-{crop[1]}" if crop else ""
     h = pd.read_csv(a.cryo / "xc_headers.csv", usecols=["PatientID", "SeriesInstanceUID", "InstanceNumber",
                                                          "SOPInstanceUID"])
     h = h[h.SeriesInstanceUID == meta["source_series_uid"]]
     sop_of = dict(zip(h.InstanceNumber.astype(int), h.SOPInstanceUID))
     ref = pydicom.dcmread(next((a.cryo / "sample" / a.subj).glob("*.dcm")), stop_before_pixels=True)
     assert ref.SeriesInstanceUID == meta["source_series_uid"]
-    outdir = a.out / a.subj / (a.form + (f"_{crop_tag}" if crop_tag else ""))
+    outdir = a.out / a.subj / (a.form + ("_aligned" if a.aligned else "") + (f"_{crop_tag}" if crop_tag else ""))
     outdir.mkdir(parents=True, exist_ok=True)
     for f in outdir.glob("*.dcm"):
         f.unlink()
     now = datetime.datetime.now()
     write = write_sf if a.form == "sf" else write_mf
-    su = write(vol, meta, sl, a.subj, ref, sop_of, outdir, crop_tag, now)
-    print(f"{a.subj} {a.form}: {len(sl)} slices -> {outdir} (series {su})")
+    su = write(vol, meta, sl, a.subj, ref, sop_of, outdir, crop_tag, now, al)
+    print(f"{a.subj} {a.form}{' aligned' if al else ''}: {len(sl)} slices -> {outdir} (series {su})")
 
 
 if __name__ == "__main__":
