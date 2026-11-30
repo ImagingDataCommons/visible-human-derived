@@ -357,7 +357,7 @@ they are: no realignment and nothing from DU.
   normal" means frame 1 is the most superior slice. Storing frames in ascending z, as for the CT, would have
   shown upside down in Slicer.
 
-### Realigned colour series (user request, 2026-11-29; survey done, plan awaiting approval)
+### Realigned colour series (user request, 2026-11-29; survey, stage 1 and DU check done)
 
 Goal: a separate, realigned series of the 1 mm colour stack, with the slices registered to remove offsets
 between sections. It is a new series, in addition to the as-acquired one.
@@ -424,6 +424,66 @@ neighbouring slices, on the tissue gradient and on the ice gradient.
     DU's F offsets.
   * (b) Take the VHP-F block offsets from DU's alignment, as found in B.2.
   * (c) Correct only the within-block jumps, and leave block boundaries as acquired.
+* **The user chose to look further into (b)** (2026-11-30).
+
+**Option (b): DU's VHP-F block transforms (2026-11-30).**
+
+`39_xc_du_offsets.py` (16 min) registers every 1 mm VHP-F slice in DU's range (SL 1554–2730, 1169 slices)
+to DU's aligned gray slice. For each slice it averages the DU slices of its non-black photos (DU k = 5192 − rank)
+and maps them into the 1 mm grid with the upper-block crop (43, 197). It then fits a rigid transform, first
+with a rotation grid and phase correlation, then by Powell on luma NCC every 10th slice, with and without
+scale. Outputs: `work/cryo/VHP-F_du_offsets.csv`, `reports/xc_du_offsets_VHP-F.png`.
+
+The model is our(p) = DU(R(−θ)(p − C − d) + C), with p = (row, column) in 1 mm px and C = (173, 353).
+
+* **DU applied one rigid transform per block, and nothing per slice.** In each block the spread is about
+  0.002 px and 0.003°, scale is 1.0000, and the luma NCC after the fit is 0.999.
+
+  | DU block | SL | θ | dy, dx (1 mm px) |
+  |---|---|---|---|
+  | 0 | 1554.33–1970.33 (and our 1971–1977, which DU blanked) | 0 | 0, 0 |
+  | 1 | 1978.33–2328.33 | 0.000° | −1.335, −2.000: exactly the (−2, −3) DU px crop change |
+  | 2 | 2330.33–2730.33 | −1.560° | +0.606, −4.842 |
+
+  * This corrects B.2: the lower block is the full-colour photos rotated by 1.56°, not the film. Its 0.91–0.94
+    NCC and "jitter" in B.2 came from a model without rotation.
+  * Block 2 relative to block 1 is θ −1.560°, (dy, dx) (+1.995, −2.879).
+  * Within 1 mm, DU's frame equals our block 0 as acquired, which is also 38's VHP-F reference segment.
+* **The boundaries are between mm 1977 and 1978, and at the black mm 2329.** The neighbour shifts of 37
+  are near zero from 1970 to 1977, so 1971–1977 belong to block 0.
+  * mm 1977 is the stained end of the old block; 1978–1979 are the frosted start of the new one; 1981 is clean.
+  * mm 2328 has a damaged right leg; 2330–2331 are frosted; 2333 is clean.
+  * Image: `work/cryo/qc/F_boundary_slices.png`.
+* **What DU does not cover:**
+  * the VHP-F boundary at 1497, because DU starts at SL 1554;
+  * all of VHP-M, because DU's VHP-M stack is one constant crop (B.2). DU left the VHP-M jumps (e.g. 1729)
+    uncorrected.
+* **Independent check** (`40_xc_boundary_check.py`, 3 min; `reports/xc_boundary_check_VHP-F.csv`):
+  * **Method:** rigid fits on the gradient NCC of clean slices 6–9 mm across each boundary, minus the
+    anatomical change. That change is estimated from 12 within-block pairs at the same separations, through
+    the origin.
+
+    | Boundary | Source | θ | dy, dx (px) | NCC |
+    |---|---|---|---|---|
+    | 1977 | slices | +0.73° (sd 0.23) | −2.55, −0.97 (sd 0.12) | identity 0.21, DU 0.36, fit 0.39 |
+    | 1977 | DU | 0 | −1.34, −2.00 | |
+    | 2329 | slices | −1.59° (sd 0.23) | +2.93, −1.96 (sd 0.2) | identity 0.30, DU 0.49, fit 0.57 |
+    | 2329 | DU | −1.56° | +2.00, −2.88 | |
+
+  * **The two agree to about 1 px,** and to 0.03° for the 2329 rotation. That is about the uncertainty of
+    the slice method: the anatomical change on the two sides of 2329 differs by about 0.8 px over 7 mm. The
+    sd of the 1977 rotation reflects a dependence on separation (0.9–1.0° at 6–7 mm, 0.55° at 9 mm).
+  * **Reformats** (scratch script; `work/cryo/qc/F_boundary_reformats.png`): DU's and the slice transforms
+    both remove the clear 2329 step, e.g. the posterior skin edge at column 402. At 1977 the step is small,
+    and the two cannot be told apart at 1 mm.
+* **Conclusion:** DU's transforms are exact, citable and consistent with an independent estimate to about
+  1 mm. The slice method of 40 also works where the slices are clean, so it can cover the boundaries DU
+  does not.
+* **Proposed for the realigned series** (to confirm with the user):
+  * VHP-F: DU's transforms at 1977 and 2329. At 1497, the 40 method or as acquired.
+  * VHP-M: the within-block jumps from 38. At the block boundaries 1505, 2016 and 2435, the 40 method or as
+    acquired.
+  * Record the source of each boundary transform in the series.
 
 ### Future task: the 70 mm film series (user, 2026-11-29)
 
@@ -561,6 +621,9 @@ Results in `work/cryo/<SUBJ>_xc_sample_match.csv`.
   and manual/automatic alignment registration in non-aligning areas" (ScanIP S-2021.06), and "The Visible
   Human Female images contain some challenging offsets". Its Data Records list "Aligned Cryosection Images
   (DICOM)", which `14_du_fetch.py` has not looked at.
+  * **Resolved 2026-11-30** (`39_xc_du_offsets.py`; see "Realigned colour series", option (b)). DU's lower
+    block is the full-colour photos, rotated by −1.560° and shifted, one transform for the whole block. The
+    NCC after the fit is 0.999. The affine fit above was imprecise, and the film hypothesis is ruled out.
 * **DU packages listed (2026-11-28):** `14_du_fetch.py --list` writes `work/du/packages_<F|M>.txt`
   (zip directories only), and `--get S N REGEX` fetches any members.
   * Package 0, "Aligned Cryosection-DICOM": one file per DU slice (3533 F, 1309 M), SC, MONOCHROME2,
