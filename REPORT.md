@@ -1127,7 +1127,9 @@ Human Project collection"), under CC BY 4.0, in ImagingDataCommons/idc-comet#83 
 
 * **Submitter manifest** (`47_submitter_manifest.py`):
   * `gs://visible-human-derived-review/vhp_wholebody_volumes-v26.csv`, MD5
-    `bfa02b4f0b951442528f309153fe3332`;
+    `518a483a941e4e92db5a1fd697b4862c`. It replaced the first manifest (`bfa02b4f…`) after the four Enhanced CT
+    files were regenerated from `e43bd2a` with new UIDs ("Enhanced CT and Google's DICOMweb metadata limit"): only
+    their four rows changed. Those UIDs were never in IDC, so the rows stay additions;
   * one row per instance, 18058 additions, following idc-comet's `docs/submitter-manifest.md`:
     the analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the path
     relative to the manifest, and the file's MD5.
@@ -1135,15 +1137,15 @@ Human Project collection"), under CC BY 4.0, in ImagingDataCommons/idc-comet#83 
     `--bucket-md5` it also checks that every file is in the bucket with the same MD5, and that the
     bucket holds no other DICOM object.
 * **idc-comet's validator** (`validate_submitter_manifest.py --check-gcs`) passes: the manifest's hash
-  matches, and every referenced file exists.
+  matches, and every referenced file exists. With `--check-idc` (and the fix of idc-comet#82), none of the 18058
+  additions is already in IDC.
 * **Composite objects:**
   * The 10 multi-frame files had been uploaded in parallel pieces, as composite objects, which GCS
     stores without an MD5.
   * They were uploaded again as single objects, so that every object carries the MD5 the manifest
     declares. `review/upload_import.sh` now turns parallel composite uploads off.
-* **Bucket against local files** (`47 --bucket-md5`, after the re-upload): 18058 DICOM objects, none
-  missing, none with a different MD5, none extra. The manifest written by that run is byte-identical to
-  the staged one.
+* **Bucket against local files** (`47 --bucket-md5`, after the four new Enhanced CT files were uploaded as single
+  objects): 18058 DICOM objects, none missing, none with a different MD5, none extra.
 * **Staging:** the bucket is in `idc-external-031`. ETL needs read access to it, or the folder can be
   copied into `idc-converted-data` unchanged, since the manifest's paths are relative.
 
