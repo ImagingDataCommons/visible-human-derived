@@ -28,23 +28,28 @@ vols = {lab: np.memmap(cryo / f"{SUBJ}_xc_rgb_1mm{suf}.u8", dtype=np.uint8, mode
 k_of = {int(np.floor(s + 1e-6)): i for i, s in enumerate(meta["slice_location"])}
 events = pd.read_csv(reports / f"xc_boundaries_{SUBJ}.csv")
 
-fig, ax = plt.subplots(2 * len(VIEWS), 2, figsize=(18, 8 * len(VIEWS) * (1 if SUBJ == "VHP-M" else 0.5)),
-                       squeeze=False)
-for v, (m0, m1, row, col, (c0, c1), (r0, r1)) in enumerate(VIEWS):
+# One row per cut (coronal, then sagittal, for each view), as acquired on the left and realigned on the right.
+# Each row's height follows the shape of its cut, so the panels fill the width instead of floating in margins.
+cuts = []
+for (m0, m1, row, col, (c0, c1), (r0, r1)) in VIEWS:
+    cuts.append(("coronal", "row", row, m0, m1, c0, c1))
+    cuts.append(("sagittal", "column", col, m0, m1, r0, r1))
+ratios = [(m1 - m0 + 1) / (hi - lo) for (_, _, _, m0, m1, lo, hi) in cuts]
+W = 14.0                                                   # inches; two panels per row
+fig, ax = plt.subplots(len(cuts), 2, figsize=(W, sum(W / 2 * r for r in ratios) + 0.5 * len(cuts)),
+                       gridspec_kw=dict(height_ratios=ratios), squeeze=False)
+for i, (kind, axis, idx, m0, m1, lo, hi) in enumerate(cuts):
     k0, k1 = k_of[m0], k_of[m1] + 1
     for j, (lab, vol) in enumerate(vols.items()):
-        ext = (m1 + 0.5, m0 - 0.5)
-        a = ax[2 * v, j]
-        a.imshow(np.asarray(vol[k0:k1, row, c0:c1]), interpolation="nearest", extent=(c0 - .5, c1 - .5, *ext))
-        a.set_title(f"{SUBJ} coronal, row {row}, NLM mm {m0}-{m1}: {lab}", fontsize=10)
-        b = ax[2 * v + 1, j]
-        b.imshow(np.asarray(vol[k0:k1, r0:r1, col]), interpolation="nearest", extent=(r0 - .5, r1 - .5, *ext))
-        b.set_title(f"{SUBJ} sagittal, column {col}, NLM mm {m0}-{m1}: {lab}", fontsize=10)
+        img = vol[k0:k1, idx, lo:hi] if kind == "coronal" else vol[k0:k1, lo:hi, idx]
+        a = ax[i, j]
+        a.imshow(np.asarray(img), interpolation="nearest", extent=(lo - .5, hi - .5, m1 + 0.5, m0 - 0.5))
+        a.set_title(f"{SUBJ} {kind}, {axis} {idx}, NLM mm {m0}-{m1}: {lab}", fontsize=12)
+        a.tick_params(labelsize=9)
         for x in events.last_a:
             if m0 <= x < m1:
-                for p in (a, b):
-                    p.axhline(x + 0.5, color="w", lw=0.4, ls=":")
+                a.axhline(x + 0.5, color="w", lw=0.6, ls=":")
 fig.tight_layout()
 reports.mkdir(parents=True, exist_ok=True)
-fig.savefig(reports / f"xc_realign_detail_{SUBJ}.png", dpi=55)
+fig.savefig(reports / f"xc_realign_detail_{SUBJ}.png", dpi=100)
 print(f"wrote {reports / f'xc_realign_detail_{SUBJ}.png'}")

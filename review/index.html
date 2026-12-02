@@ -66,6 +66,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem 3rem;align-items:start}
 figure{margin:0;background:#fff;border:1px solid var(--rule);border-radius:4px;padding:8px}
 figure img{display:block;width:100%;height:auto}
+.two>figure.wide{grid-column:1/-1}
 figcaption{color:#4b535c;font-size:13px;margin-top:6px}
 ol.ask{padding-left:1.3rem;margin:.4rem 0}
 ol.ask li{margin-bottom:.7rem;max-width:75ch}
@@ -168,7 +169,7 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
         <li><b>Forms:</b> Secondary Capture, one file per slice, and Multi-frame True Color Secondary Capture, one file. Uncompressed RGB, Modality XC.</li>
       </ul>
     </div>
-    <figure><img src="img/xc-realign-detail-vhp-m.png" alt="VHP-M coronal and sagittal reformats of the neck and thorax, as acquired and realigned"><figcaption>VHP-M, mm 1181&ndash;1460, as acquired (left) and realigned (right). The spine, broken into displaced pieces at the jumps, is continuous after realignment.</figcaption></figure>
+    <figure class="wide"><img src="img/xc-realign-detail-vhp-m.png" alt="VHP-M coronal and sagittal reformats of the neck and thorax, as acquired and realigned"><figcaption>VHP-M, mm 1181&ndash;1460, as acquired (left) and realigned (right). The spine, broken into displaced pieces at the jumps, is continuous after realignment.</figcaption></figure>
   </div>
 </section>
 
