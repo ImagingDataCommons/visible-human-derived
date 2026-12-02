@@ -113,6 +113,21 @@ def stitch_geometry(subj, series_dir):
 # Zenodo concept DOI of the derived Visible Human dataset (resolves to the latest version).
 DATASET_DOI = "10.5281/zenodo.24544425"
 
+# CT slices (NLM image numbers) whose source image is a copy of another: the slice was lost and NLM put a copy
+# of its neighbour in its place (notes of the IDC conversion,
+# https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion; the pixel data of IDC
+# VHP-M frozen instances 254 and 255 are byte-identical, REPORT.md).
+DUPLICATE_CT_SLICES = {"VHP-M": {1260: 1259}, "VHP-F": {}}
+
+
+def duplicate_note(subj, nlm):
+    """The text that marks a derived CT slice made from a duplicated source image, or None."""
+    src = DUPLICATE_CT_SLICES[subj].get(int(nlm))
+    if src is None:
+        return None
+    return (f"the source image of NLM image {int(nlm)} is a copy of NLM image {src}: the original slice was lost "
+            "(IDC conversion notes), so this slice repeats its neighbour")
+
 
 def trial_context(ds, subject_id):
     """Clinical Trial Subject module, carrying the dataset DOI as IDC does for derived datasets

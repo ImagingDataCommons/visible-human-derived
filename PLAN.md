@@ -35,7 +35,7 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
 | Realigned colour cryosections, new series 1103/1104 (`37`–`42`, `34`/`35 --aligned`) | **converted and validated (2026-11-30)**. Viewer checks and the final regeneration remain. Piecewise rigid: DU's VHP-F block transforms where DU has them, estimates from clean slices elsewhere. See "Realigned colour series" and REPORT.md "Realigned colour cryosections" |
 | Review staging: all 16 series in a Google Cloud DICOM store, a public DICOMweb proxy, OHIF links and a review page (`review/`) | **set up 2026-12-01**. The review itself is pending. Every resource is listed in "Review staging" below |
-| Colour cryosections shifted to the CT: series 1105/1106 and a Spatial Registration object, series 1107 (`43`–`45`) | **converted and validated 2026-12-01**; decision A of "Review of the IDC conversion notes" may change the z shift. One translation per subject, checked in Slicer by the user. Not yet in the review store. REPORT.md "Colour cryosections shifted to the CT" |
+| Colour cryosections shifted to the CT: series 1105/1106 and a Spatial Registration object, series 1107 (`43`–`45`) | **converted and validated 2026-12-01**, with z from the NLM numbering (decision A of "Review of the IDC conversion notes"). One translation per subject, checked in Slicer by the user (the free-z version, 0.9/2.1 mm away in z). Not yet in the review store. REPORT.md "Colour cryosections shifted to the CT" |
 
 **Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
 segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
@@ -85,6 +85,31 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * Any SEG lattice needs Columns × Rows a multiple of 8, so that BINARY frames start on byte boundaries. Both
      CT grids meet this. The VHP-F cryosection lattice (666 × 434) does not; see A.4.
 7. **Postponed:** Cryosection-first stages A–D, then E (below).
+   * **Future (user, 2026-12-01): the VOXEL-MAN Segmented Internal Organs (SIO) as DICOM.**
+     * **Source:** "Segmented Internal Organs of the Visible Human Male", Höhne, Pflesser, Pommert, Riemer,
+       Schiemann, Schubert, Schumacher, Tiede. https://doi.org/10.5281/zenodo.15882019, CC BY 4.0, published
+       2025-08-11.
+     * **Contents** (from the record): a zip of 395 MB and `SIO Object Labels.xlsx`.
+       * 774 positions, NLM mm 1256–2029 (the torso), 1 mm isotropic.
+       * Each position has three TIFFs: the cryosection (24-bit RGB), the frozen CT (8-bit) and the labels
+         (16-bit).
+       * More than 200 labelled objects; some objects have more than one label number.
+       * The record states that the cryosections were downscaled and aligned to the frozen CT, and that images
+         with the same number are at the same position. Described in Höhne et al., *Methods Inf Med* 40(2):83–89,
+         2001, https://doi.org/10.1055/s-0038-1634481, and Pommert et al., *Med Image Anal* 5(3):221–228, 2001,
+         https://doi.org/10.1016/S1361-8415(01)00044-5.
+     * **IDC's intent:** the record says IDC plans to harmonize and ingest it, next to IDC's Visible Human record
+       (https://doi.org/10.5281/zenodo.12690049). Coordinate with that.
+     * **Also seen:** `gs://af-visible-human-voxel-man/VOXEL-MAN/` (idc-external-031, 1.66 GB) holds
+       `segmented-internal-organs/`, a `segmented-head-and-neck/` that is not in the Zenodo record, a README, an
+       object list and a licence notice PDF. Not yet read.
+     * **Questions to settle:**
+       * which image the segmentation references: our VHP-M CT (the labels sit on a 1 mm grid aligned to the
+         frozen CT, so mapping onto 1001–1004 needs only the in-plane relation of their CT to ours, with z from
+         the NLM number), their own cryosection or CT images as new series, or our colour series 1103/1105;
+       * the codes: SNOMED CT for more than 200 objects, as for the DU labels (`15_check_codes.py`);
+       * the many-to-one label numbers.
+     * **Also useful:** their aligned cryosection–CT pairs could check our rough CT shift over the VHP-M torso.
 8. **Publication** (the CT and the downsampled colour cryosections together):
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
    * IDC submission.
@@ -184,30 +209,34 @@ repository's decisions.
   * the cut surfaces of blocks 2 and 3 are not parallel;
   * the VHP-M CT slice 1260 is a copy of 1259, standing in for a lost slice;
   * the z of the CT shift agrees with the NLM numbering to 0.9 mm (M) and 2.1 mm (F).
-* **For the user to decide:**
-  * **A. The z of the CT shift: from the NLM numbering rather than the fit.**
-    * This means t_z = −986.00 (M) and −963.33 (F), instead of −986.91 and −965.43; x and y would be refitted
-      with z fixed.
-    * The male technical report says the CT and anatomic slices were renumbered to correspond. For VHP-F this is
+* **Decided by the user on 2026-12-01: do A, B, C and D.** All four are implemented. A is applied; B, C and D
+  apply to the series as they are regenerated. Details in REPORT.md.
+  * **A. The z of the CT shift comes from the NLM numbering, not the fit.** Done.
+    * t_z = −986.00 (M) and −963.33 (F), instead of the fitted −986.91 and −965.43. x and y were refitted with z
+      fixed and moved by less than 0.06 mm.
+    * The male technical report (Spitzer et al. 1996, https://doi.org/10.1136/jamia.1996.96236280) says the CT
+      and anatomic slices were renumbered to correspond. For VHP-F this is
       assumed.
-    * Cost: rerun `43`, then regenerate and revalidate 1105–1107, about 40 min.
-  * **B. The SliceLocation of our CT: the NLM image number, not z.**
-    * IDC's CT carries the NLM number "that correspond[s] to the cryosections", and our colour series keep the
-      NLM mm. Our CT writes z (e.g. −20).
-    * With the NLM number, a CT slice and a cryosection with the same SliceLocation are the same nominal level.
-    * Change `26`; applies at the final CT regeneration.
-  * **C. The SliceThickness of the colour series.**
-    * IDC leaves it out for the photos ("theoretically zero, since these are photographs") and puts the
-      interval in SpacingBetweenSlices. Ours write 1.
-    * A VHP-M slice is one photograph; a VHP-F slice is the mean of three photographs 0.33 mm apart.
-    * Option: leave it empty in the single-frame series (Type 2), after checking what the Pixel Measures macro
-      of the multi-frame series requires. Applies at the final colour regeneration.
-  * **D. VHP-M CT NLM 1260 is a copy of 1259 in the source.**
-    * Ours treat it as a real slice.
-    * Option: keep the pixels, as IDC did, but say so in that slice's ImageComments and in the Enhanced CT's
-      documentation. Applies at the final CT regeneration.
+    * `43` was rerun, and 1105–1107 regenerated and revalidated.
+  * **B. The SliceLocation of our CT is the NLM image number, not z.**
+    * IDC's CT carries the NLM number, which "correspond[s] to the cryosections", and our colour series keep
+      the NLM mm.
+    * In `26`, checked by `27`, and tested on a VHP-M crop. The CT series in `work/ctdicom` and in the review
+      store still carry z until the final regeneration.
+  * **C. No SliceThickness in the colour series.**
+    * IDC leaves it out for the photos ("theoretically zero, since these are photographs").
+    * In `34`: empty in single-frame, absent from the multi-frame Pixel Measures; SpacingBetweenSlices stays 1.
+      dciodvfy accepts both forms.
+    * 1105/1106 have it. 1101–1104 still say 1 until the final regeneration.
+  * **D. VHP-M CT NLM 1260 is noted as a copy of 1259.**
+    * The pixels are kept, as IDC did. `26` writes a sentence in ImageComments (single-frame) or in the frame's
+      FrameComments (Enhanced CT); `vhp.DUPLICATE_CT_SLICES` lists the slice; `27` checks it.
+    * Tested on a VHP-M crop. In the full series from the final regeneration.
+* **Still open:**
   * **E. For consideration only:** IDC kept the colour images uncompressed. Its notes give about 2:1 for
     reversible JPEG 2000, without changing SOP Instance UIDs. The same holds for ours (1.4–1.6 GB per series).
+    This is consistent with Thoma GR, Long LR, *IEEE MultiMedia* 4(2):36–45, 1997,
+    https://doi.org/10.1109/93.591160, cited there.
 
 ## Review staging (2026-12-01)
 

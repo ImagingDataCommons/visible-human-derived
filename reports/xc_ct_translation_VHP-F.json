@@ -3,38 +3,48 @@
  "convention": "ITK fixed-to-moving: p_xc = p_ct + t, LPS mm; a shifted cryosection series has IPP - t",
  "fixed": "VHP-F_coarse_ct.nrrd (series 1001 geometry), 4x4x4 block means",
  "moving": "VHP-F_xc_rgb_1mm_aligned (series 1103 geometry), luma, 4x4x4 block means",
- "start_t_mm": [
-  361.38,
-  -172.69,
-  -965.0
- ],
- "start_area_profile_ncc": 0.9853,
- "t_mm": [
+ "z_from": "NLM numbering: CT image n and cryosection mm n are one level (fixed; x and y fitted)",
+ "t_z_numbering_mm": -963.3333,
+ "numbers_compared": 1730,
+ "t_free_z_mm": [
   358.51,
   -158.93,
   -965.43
  ],
- "ipp_shift_mm": [
-  -358.51,
-  158.93,
-  965.43
+ "mattes_mi_free_z": -0.2426,
+ "t_z_area_profile_mm": -965.0,
+ "area_profile_ncc": 0.9853,
+ "start_t_mm": [
+  361.53,
+  -172.45,
+  -963.33
  ],
- "mattes_mi_start": -0.1397,
- "mattes_mi_final": -0.2426,
+ "t_mm": [
+  358.54,
+  -158.87,
+  -963.33
+ ],
+ "ipp_shift_mm": [
+  -358.54,
+  158.87,
+  963.33
+ ],
+ "mattes_mi_start": -0.1381,
+ "mattes_mi_final": -0.2381,
  "inplane_rotation": {
-  "angle_z_deg": -1.55,
+  "angle_z_deg": -1.56,
   "t_mm": [
-   358.6,
-   -159.14,
-   -965.5
+   358.62,
+   -159.06,
+   -963.33
   ],
   "centre_mm": [
    -6.13,
    10.65,
    -747.5
   ],
-  "mattes_mi": -0.2616,
-  "mattes_mi_translation_only": -0.2558
+  "mattes_mi": -0.2594,
+  "mattes_mi_translation_only": -0.254
  },
  "regions": [
   {
@@ -45,10 +55,10 @@
    ],
    "fit_ok": true,
    "dxy_mm": [
-    -3.4,
-    -19.2
+    -3.5,
+    -19.5
    ],
-   "dxy_norm_mm": 19.6
+   "dxy_norm_mm": 19.8
   },
   {
    "region": "thorax",
@@ -58,10 +68,10 @@
    ],
    "fit_ok": false,
    "dxy_mm": [
-    6.4,
-    247.6
+    4.2,
+    247.8
    ],
-   "dxy_norm_mm": 247.7
+   "dxy_norm_mm": 247.8
   },
   {
    "region": "abdomen, pelvis",
@@ -84,10 +94,10 @@
    ],
    "fit_ok": true,
    "dxy_mm": [
-    -1.1,
-    -3.2
+    -1.0,
+    -3.4
    ],
-   "dxy_norm_mm": 3.3
+   "dxy_norm_mm": 3.5
   },
   {
    "region": "legs",
@@ -98,7 +108,7 @@
    "fit_ok": true,
    "dxy_mm": [
     -7.5,
-    -2.5
+    -2.6
    ],
    "dxy_norm_mm": 7.9
   },
@@ -110,10 +120,10 @@
    ],
    "fit_ok": true,
    "dxy_mm": [
-    -9.2,
-    -5.1
+    -9.0,
+    -3.3
    ],
-   "dxy_norm_mm": 10.5
+   "dxy_norm_mm": 9.6
   }
  ]
 }

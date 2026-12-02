@@ -20,6 +20,8 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
   the same subject for viewing the two together. It is rough. It has its own Frame of Reference, and a Spatial
   Registration object records how it, and the realigned series, relate to the CT.
 * **Postponed:** the University of Denver cryosection volume, with the musculoskeletal labels on it.
+* **Future:** the VOXEL-MAN Segmented Internal Organs of the Visible Human Male
+  ([doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019)) as DICOM segmentations (PLAN.md).
 
 **Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated, and the
 choice between two in-plane grids is open. The colour cryosection volumes, as acquired and realigned, are converted and
@@ -34,12 +36,51 @@ be ingested into IDC. This repository will be released with it.
 
 | Source | Used for | License |
 |---|---|---|
-| IDC `nlm_visible_human_project`: CT, and cryosection (XC) series | the CT volumes; the colour cryosection volumes | NLM Terms and Conditions, May 21, 2019 |
-| BoneHub, `visible-human-3d-models` (doi:10.57967/hf/10464) | bone labelmaps | CC BY 4.0 |
-| University of Denver, Visible Human musculoskeletal models (doi:10.56902/COB.vh.2022.0); Andreassen et al., *Sci Data* (2023), doi:10.1038/s41597-022-01905-2 | lower-limb bone, muscle, cartilage and ligament labels; the aligned cryosection volume, from which the VHP-F block transforms of the realigned colour series are read | CC BY 4.0 |
+| IDC `nlm_visible_human_project`: CT, and cryosection (XC) series ([doi:10.5281/zenodo.12690049](https://doi.org/10.5281/zenodo.12690049)) | the CT volumes; the colour cryosection volumes | [NLM Terms and Conditions, May 21, 2019](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html) |
+| BoneHub, [`visible-human-3d-models`](https://huggingface.co/datasets/BoneHub/visible-human-3d-models) ([doi:10.57967/hf/10464](https://doi.org/10.57967/hf/10464)) | bone labelmaps | CC BY 4.0 |
+| University of Denver, Visible Human musculoskeletal models ([doi:10.56902/COB.vh.2022.0](https://doi.org/10.56902/COB.vh.2022.0)); Andreassen et al., *Sci Data* 10:34 (2023), [doi:10.1038/s41597-022-01905-2](https://doi.org/10.1038/s41597-022-01905-2) | lower-limb bone, muscle, cartilage and ligament labels; the aligned cryosection volume, from which the VHP-F block transforms of the realigned colour series are read | CC BY 4.0 |
 
 This repository contains no source images. `reports/` holds QC tables and small preview figures derived from
 the data above, and `data/ct_headers.pkl` holds the DICOM header values of the IDC CT series.
+
+## Prior work
+
+Earlier work this repository builds on, or checks itself against:
+
+* **The Visible Human Project** of the U.S. National Library of Medicine:
+  https://www.nlm.nih.gov/research/visible/visible_human.html. The original files are at
+  https://data.lhncbc.nlm.nih.gov/public/Visible-Human/.
+* **Spitzer V, Ackerman MJ, Scherzinger AL, Whitlock D.** The Visible Human Male: a technical report.
+  *J Am Med Inform Assoc* 3(2):118–130, 1996. [doi:10.1136/jamia.1996.96236280](https://doi.org/10.1136/jamia.1996.96236280).
+  It describes the acquisition: blocks, kerf-loss placeholders, and the numbering by which CT and anatomic slices
+  correspond. Our CT shift takes its z from that numbering.
+* **The conversion of the originals to DICOM for IDC:**
+  https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion. It records the decisions
+  behind the IDC series our data are derived from; see PLAN.md, "Review of the IDC conversion notes".
+* **University of Denver musculoskeletal models** (Andreassen et al. 2023, above). Their aligned VHP-F
+  cryosection stack supplies two block transforms of our realigned colour series.
+* **BoneHub, visible-human-3d-models** (above): bone labels on the DU aligned CT.
+* **VOXEL-MAN, Segmented Internal Organs of the Visible Human Male**, Höhne et al.:
+  [doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019), CC BY 4.0.
+  * More than 200 labelled objects of the torso, 1 mm isotropic, NLM mm 1256–2029.
+  * The VHP-M cryosections were downscaled and aligned to the frozen CT, so this is earlier cryosection-to-CT
+    alignment.
+  * Described in Höhne KH et al., *Methods Inf Med* 40(2):83–89, 2001,
+    [doi:10.1055/s-0038-1634481](https://doi.org/10.1055/s-0038-1634481), and Pommert A et al., *Med Image
+    Anal* 5(3):221–228, 2001, [doi:10.1016/S1361-8415(01)00044-5](https://doi.org/10.1016/S1361-8415(01)00044-5).
+  * Converting it to DICOM is a future item (PLAN.md).
+* **Thoma GR, Long LR.** Compressing and transmitting Visible Human images. *IEEE MultiMedia* 4(2):36–45, 1997.
+  [doi:10.1109/93.591160](https://doi.org/10.1109/93.591160). Lossless compression of the colour images gives
+  about 2:1. Cited by the IDC conversion notes.
+* **Tools:**
+  * [dicom3tools](https://www.dclunie.com/dicom3tools.html) (dciodvfy, dcentvfy);
+  * [pydicom](https://github.com/pydicom/pydicom), [highdicom](https://github.com/ImagingDataCommons/highdicom),
+    [SimpleITK](https://simpleitk.org);
+  * [3D Slicer](https://www.slicer.org), with the [slicer-skill](https://github.com/pieper/slicer-skill) MCP
+    server;
+  * [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy) for the review copy.
+  * The DCMTK/dcmqi defect with BINARY segmentation frames that start mid-byte is
+    [dcmqi issue 341](https://github.com/QIICR/dcmqi/issues/341).
 
 ## Layout
 

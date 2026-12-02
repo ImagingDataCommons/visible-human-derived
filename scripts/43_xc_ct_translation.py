@@ -10,10 +10,13 @@ Inputs:
 Steps:
 1. Block means of 4 x 4 pixels x 4 slices: CT HU; cryosection luma and RGB; and the fraction of tissue pixels
    in the cryosection (red above blue: the gel is blue and the background black).
-2. Start: z from the best normalized cross-correlation of the body's cross-section area along z; x and y from
-   the median difference of the body centroids over the matched slices.
-3. Mattes mutual information, CT fixed and cryosection luma moving, at 16, 8 and 4 mm. First translation only,
-   then, for comparison, translation plus rotation about z (the slice normal).
+2. z from the NLM numbering (user decision, 2026-12-01): the male technical report says CT and anatomic slices
+   were renumbered to correspond, so CT image n and cryosection mm n are one level. For VHP-F, whose slice of
+   mm n sits at the middle photo (n + 1/3), the same is assumed. The offset is checked to be constant over every
+   number both have. x and y start from the median difference of the body centroids at matching numbers.
+3. Mattes mutual information, CT fixed and cryosection luma moving, at 16, 8 and 4 mm: x and y, with z fixed.
+   For the record, also with z free (the first version of this fit, used before the decision), and with a
+   rotation about z (the slice normal); neither is used.
 4. Roughness: the in-plane translation is refitted with the CT masked to each of six body regions (fractions
    of the body length) and reported as the difference from the global translation. z is not refitted per
    region, because a slab of near-uniform anatomy barely constrains it.
@@ -33,6 +36,7 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
+import pandas as pd
 import SimpleITK as sitk
 
 matplotlib.use("Agg")
@@ -129,13 +133,21 @@ for tz in np.arange(-1500.0, 1500.0, 1.0):                # p_xc = p_ct + t
     ncc = float(np.corrcoef(u, v)[0, 1])
     if ncc > best[0]:
         best = (ncc, tz)
-ncc_z, tz0 = best
-zq = z_ct + tz0
+ncc_z, tz_profile = best                                  # kept for the record only
+
+# z from the NLM numbering: CT image n (25's slice table) and cryosection mm n are one level
+ct_sl = pd.read_csv(a.ctdicom / f"{s}_coarse_slices.csv", usecols=["k", "slice_location", "z"])
+z_xc_of_mm = dict(zip(np.floor(sl + 1e-6).astype(int), -sl))           # cryosection z = -SliceLocation (34)
+offs = np.array([z_xc_of_mm[n] - z for n, z in zip(ct_sl.slice_location.astype(int), ct_sl.z) if n in z_xc_of_mm])
+assert len(offs) > 1000 and np.ptp(offs) < 1e-6, "CT and cryosection numbering offset not constant"
+tz_num = float(offs.mean())
+zq = z_ct + tz_num
 use = (a_ct > 0.2 * a_ct.max()) & (zq >= z_xc.min()) & (zq <= z_xc.max())
 cx_at = np.interp(zq[use], z_xc[o_xc], c_xc[o_xc, 0])
 cy_at = np.interp(zq[use], z_xc[o_xc], c_xc[o_xc, 1])
-t0 = np.array([np.nanmedian(cx_at - c_ct[use, 0]), np.nanmedian(cy_at - c_ct[use, 1]), tz0])
-print(f"{s}: start t = {np.round(t0, 1)} mm (area-profile NCC {ncc_z:.3f})")
+t0 = np.array([np.nanmedian(cx_at - c_ct[use, 0]), np.nanmedian(cy_at - c_ct[use, 1]), tz_num])
+print(f"{s}: z from the NLM numbering, t_z = {tz_num:.3f} mm over {len(offs)} numbers "
+      f"(area profile alone: {tz_profile:.0f}, NCC {ncc_z:.3f}); start t = {np.round(t0, 1)} mm")
 
 # --- mutual information ------------------------------------------------------------------------------------
 fixed = image(ctb, ctb_origin, ctb_sp, ct_D)
@@ -178,11 +190,15 @@ def metric_at(t):
     return R.MetricEvaluate(fixed, moving)
 
 
-tf_t, m_t = register([0, 0, 0, 1, 1, 1], t0)
+tf_t, m_t = register([0, 0, 0, 1, 1, 0], t0)            # x and y; z stays at the numbering
 t = np.array(tf_t.GetTranslation())
-tf_r, m_r = register([0, 0, 1, 1, 1, 1], t)
+assert t[2] == tz_num
+tf_free, m_free = register([0, 0, 0, 1, 1, 1], t0)       # for the record: z free
+t_free = np.array(tf_free.GetTranslation())
+tf_r, m_r = register([0, 0, 1, 1, 1, 0], t)               # for the record: plus rotation about z
 angle_z = float(np.degrees(tf_r.GetAngleZ()))
-print(f"{s}: translation t = {np.round(t, 1)} mm, MI {metric_at(t0):.4f} -> {metric_at(t):.4f}")
+print(f"{s}: translation t = {np.round(t, 2)} mm, MI {metric_at(t0):.4f} -> {metric_at(t):.4f}")
+print(f"{s}: with z free: t = {np.round(t_free, 2)} mm, MI {metric_at(t_free):.4f}")
 print(f"{s}: with rotation about z: {angle_z:+.2f} deg, t = {np.round(tf_r.GetTranslation(), 1)} mm, "
       f"MI {m_r:.4f} (translation only {m_t:.4f})")
 
@@ -227,7 +243,11 @@ report = dict(
     convention="ITK fixed-to-moving: p_xc = p_ct + t, LPS mm; a shifted cryosection series has IPP - t",
     fixed=f"{s}_coarse_ct.nrrd (series 1001 geometry), {B}x{B}x{B} block means",
     moving=f"{s}_xc_rgb_1mm_aligned (series 1103 geometry), luma, {B}x{B}x{B} block means",
-    start_t_mm=[round(float(v), 2) for v in t0], start_area_profile_ncc=round(ncc_z, 4),
+    z_from="NLM numbering: CT image n and cryosection mm n are one level (fixed; x and y fitted)",
+    t_z_numbering_mm=round(tz_num, 4), numbers_compared=int(len(offs)),
+    t_free_z_mm=[round(float(v), 2) for v in t_free], mattes_mi_free_z=round(metric_at(t_free), 4),
+    t_z_area_profile_mm=float(tz_profile), area_profile_ncc=round(ncc_z, 4),
+    start_t_mm=[round(float(v), 2) for v in t0],
     t_mm=[round(float(v), 2) for v in t], ipp_shift_mm=[round(float(-v), 2) for v in t],
     mattes_mi_start=round(metric_at(t0), 4), mattes_mi_final=round(metric_at(t), 4),
     inplane_rotation=dict(angle_z_deg=round(angle_z, 2), t_mm=[round(float(v), 2) for v in tf_r.GetTranslation()],

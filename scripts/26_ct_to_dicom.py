@@ -15,6 +15,9 @@ Pixels: int16, stored = HU + 1024, RescaleIntercept -1024, slope 1, as in the so
 UIDs are deterministic (pydicom generate_uid with entropy sources), so a re-run gives the same
 UIDs; a cropped test output (--crop) gets its own series and instance UIDs, a "TEST crop"
 SeriesDescription and SeriesNumber 9000 + n, so it cannot be mistaken for the full series.
+SliceLocation (sf) is the NLM image number, as in the IDC source. A slice made from a source image that is a
+copy of its neighbour (vhp.DUPLICATE_CT_SLICES: VHP-M 1260) says so in ImageComments (sf) or in the frame's
+FrameComments (mf).
 
 Output: <ctdicom dir>/<SUBJ>/<grid>/<form>[_crop<k0>-<k1>]/"""
 import argparse
@@ -33,7 +36,7 @@ from pydicom.sequence import Sequence
 from pydicom.uid import ExplicitVRLittleEndian, generate_uid
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vhp import SERIES, trial_context
+from vhp import SERIES, duplicate_note, trial_context
 
 CT_IMAGE = "1.2.840.10008.5.1.4.1.1.2"
 ENHANCED_CT = "1.2.840.10008.5.1.4.1.1.2.1"
@@ -232,6 +235,8 @@ def write_sf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
         ds.ImageComments = (f"NLM image {r.slice_location}; source FOV {float(r.ReconstructionDiameter):g} mm, "
                             f"pixel {r.native_spacing:g} mm; "
                             + ("copied" if r.exact else f"resampled to {sp:g} mm"))
+        if duplicate_note(subj, r.slice_location):
+            ds.ImageComments += "; " + duplicate_note(subj, r.slice_location)
         ds.DerivationDescription = derivation_text(r, sp, n_series)
         ds.DerivationCodeSequence = Sequence([STITCHING] + ([] if r.exact else [RESAMPLING]))
         ds.SourceImageSequence = Sequence([source_ref(r)])
@@ -242,7 +247,10 @@ def write_sf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
         ds.ImagePositionPatient = [f"{origin[0]:.6f}".rstrip("0").rstrip("."),
                                    f"{origin[1]:.6f}".rstrip("0").rstrip("."), f"{z:g}"]
         ds.SliceThickness = "1"
-        ds.SliceLocation = f"{z:g}"
+        # The NLM image number, as in the IDC source CT, where it is the number of the cryosection at the same
+        # level (the CT and anatomic slices were renumbered to correspond; IDC conversion notes). It is a
+        # position in mm, increasing toward the feet (user decision B, 2026-12-01).
+        ds.SliceLocation = str(int(r.slice_location))
         # Image Pixel, CT Image
         ds.Rows, ds.Columns = vol.shape[1], vol.shape[2]
         ds.RescaleIntercept, ds.RescaleSlope, ds.RescaleType = INTERCEPT, 1, "HU"
@@ -313,6 +321,8 @@ def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
         ad, at = ds_str(r.AcquisitionDate), ds_str(r.AcquisitionTime)
         if ad and at:
             fc.FrameAcquisitionDateTime = ad + at
+        if duplicate_note(subj, r.slice_location):
+            fc.FrameComments = duplicate_note(subj, r.slice_location)
         g["FrameContentSequence"] = fc
         g["PlanePositionSequence"] = ds_item(ImagePositionPatient=[
             f"{origin[0]:.6f}".rstrip("0").rstrip("."), f"{origin[1]:.6f}".rstrip("0").rstrip("."), f"{z:g}"])

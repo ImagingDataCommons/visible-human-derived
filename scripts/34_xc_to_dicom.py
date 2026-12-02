@@ -33,8 +33,9 @@ Source Image Sequence items say Spatial Locations Preserved NO. The transform of
 --shifted <fit json> (series 1105 sf, 1106 mf; implies --aligned): the realigned series moved as a whole by
 one 3D translation, so that it lies near the whole-body CT of the subject for overlay and side-by-side
 viewing. The translation is the ipp_shift_mm (= -t) of 43_xc_ct_translation.py (reports/xc_ct_translation_
-<SUBJ>.json): fitted by mutual information over the whole body, no rotation, so slices stay parallel to the CT
-slices. It is rough: residuals vary along the body. Pixels are those of 1103/1104; only the positions change.
+<SUBJ>.json): z from the NLM numbering (CT image n and cryosection mm n are one level), x and y fitted by mutual
+information over the whole body; no rotation, so slices stay parallel to the CT slices. It is rough: residuals
+vary along the body. Pixels are those of 1103/1104; only the positions change.
 The series gets its own Frame of Reference (not the CT's, user decision 2026-12-01); the Spatial Registration
 object of 45_xc_ct_registration.py records how it, and 1103/1104, relate to the CT's. Every slice carries
 C192383; Spatial Locations Preserved NO stays on the slices moved in plane, as in 1103/1104.
@@ -110,7 +111,8 @@ def shift_text(al, short=False):
     if short:
         return head + "; rough (see Image Comments)"
     ok = [r["dxy_norm_mm"] for r in f["regions"] if r["fit_ok"]]
-    return (head + ", fitted by mutual information over the whole body (43_xc_ct_translation.py); rough: "
+    return (head + "; z from the NLM numbering (CT image n = cryosection mm n), x and y fitted by mutual "
+            "information over the whole body (43_xc_ct_translation.py); rough: "
             f"refitted per body region, the in-plane offset differs by up to {max(ok):.0f} mm; own Frame of "
             "Reference; Spatial Registration series 1107 relates it to the CT")
 
@@ -323,7 +325,9 @@ def write_sf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now, al=None):
         ds.PixelSpacing = [fmt(meta["pixel_spacing"])] * 2
         ds.ImageOrientationPatient = meta["image_orientation_patient"]
         ds.ImagePositionPatient = ipp(meta, r, al)
-        ds.SliceThickness = "1"
+        # Type 2, left empty as in the IDC source: a photograph of the cut surface has no thickness
+        # (IDC conversion notes, user decision C 2026-12-01). The slices are 1 mm apart.
+        ds.SliceThickness = ""
         ds.SliceLocation = fmt(r.slice_location)
         # Common Instance Reference: the source series, in this study
         refs = Dataset()
@@ -409,8 +413,8 @@ def write_mf(vol, meta, sl, subj, ref, sop_of, outdir, crop_tag, now, al=None):
     ds.SliceLocationVector = [fmt(r.slice_location) for r in rows]
     # Multi-frame Functional Groups
     sh = Dataset()
-    sh.PixelMeasuresSequence = Sequence([ds_item(PixelSpacing=[fmt(sp)] * 2, SliceThickness="1",
-                                                 SpacingBetweenSlices="1")])
+    # No SliceThickness (see write_sf); the 1 mm interval is SpacingBetweenSlices, as in the IDC source
+    sh.PixelMeasuresSequence = Sequence([ds_item(PixelSpacing=[fmt(sp)] * 2, SpacingBetweenSlices="1")])
     sh.PlaneOrientationSequence = Sequence([ds_item(ImageOrientationPatient=meta["image_orientation_patient"])])
     ds.SharedFunctionalGroupsSequence = Sequence([sh])
     ds.PerFrameFunctionalGroupsSequence = Sequence([

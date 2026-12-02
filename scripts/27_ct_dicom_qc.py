@@ -9,7 +9,9 @@
   SimpleITK; HU voxels must equal the NRRD, and origin, spacing and direction must match.
   Volumes are compared in chunks, so a fine-grid volume (3.4 GB) fits in memory.
 * provenance: each slice/frame refers to the IDC SOPInstanceUID that the IDC header table gives
-  for its NLM image number (SliceLocation), with purpose 121322.
+  for its NLM image number (SliceLocation), with purpose 121322. sf: SliceLocation is that NLM image
+  number. The slices made from a duplicated source image (vhp.DUPLICATE_CT_SLICES) say so in
+  ImageComments (sf) or FrameComments (mf), and no other slice does.
 * dataset DOI and Clinical Trial Subject module present, as specified in vhp.trial_context.
 * --validate: dciodvfy -new on every file; dcentvfy on the output together with its IDC source
   files (so that references resolve and Patient/Study attributes are compared with the
@@ -30,7 +32,7 @@ import pydicom
 import SimpleITK as sitk
 
 sys.path.insert(0, str(Path(__file__).parent))
-from vhp import DATASET_DOI, SERIES
+from vhp import DATASET_DOI, SERIES, duplicate_note
 
 import importlib.util
 spec = importlib.util.spec_from_file_location("ct2dcm", Path(__file__).parent / "26_ct_to_dicom.py")
@@ -92,9 +94,17 @@ if a.form == "sf":
     check("sitk direction", np.allclose(img.GetDirection(), np.eye(3).ravel()), f"{img.GetDirection()}")
     del arr, img
     refs, purposes, dois, frs, series, sources = [], [], set(), set(), set(), set()
+    bad_sl, bad_dup = [], []
     for f in files:
         ds = pydicom.dcmread(f, stop_before_pixels=True)
         k = int(ds.InstanceNumber) - 1
+        if ds.SliceLocation != sl0 + k:                      # the NLM image number (26, decision B)
+            bad_sl.append(k)
+        note = duplicate_note(a.subj, sl0 + k)              # on exactly the duplicated slices (decision D)
+        if (note in ds.ImageComments) if note else ("copy of NLM image" in ds.ImageComments):
+            bad_dup += [] if note else [k]
+        elif note:
+            bad_dup.append(k)
         si = ds.SourceImageSequence
         refs.append(len(si) == 1 and si[0].ReferencedSOPInstanceUID == sop_of_sl[sl0 + k])
         purposes.append(si[0].PurposeOfReferenceCodeSequence[0].CodeValue == "121322")
@@ -104,6 +114,10 @@ if a.form == "sf":
                   ds.ClinicalTrialSponsorName, ds.ClinicalTrialProtocolID, ds.ClinicalTrialSubjectID))
         frs.add(ds.FrameOfReferenceUID); series.add(ds.SeriesInstanceUID)
     check("source references", all(refs), f"{sum(refs)}/{len(refs)} match ct_headers SliceLocation")
+    check("SliceLocation is the NLM image number", not bad_sl, f"bad {bad_sl[:10]}")
+    dups = [n for n in range(sl0 + k0, sl0 + k1) if duplicate_note(a.subj, n)]
+    check("duplicated source slices noted in ImageComments, and only those", not bad_dup,
+          f"NLM {dups} in range; bad {bad_dup[:10]}")
     check("purpose 121322", all(purposes))
     check("DOI item", dois == {(1, DATASET_DOI, "DOI", "National Library of Medicine",
                                 "NLM-Visible-Human-Project", a.subj)}, f"{dois}")
@@ -152,6 +166,11 @@ else:
     check("source references", all(len(s_) == 1 and s_[0].ReferencedSOPInstanceUID == sop_of_sl[sl0 + k1 - 1 - i]
                                    for i, s_ in enumerate(srcs)), f"{len(srcs)} frames")
     check("purpose 121322", all(s_[0].PurposeOfReferenceCodeSequence[0].CodeValue == "121322" for s_ in srcs))
+    # frame i is grid slice k1 - 1 - i, NLM image sl0 + k1 - 1 - i; FrameComments on exactly the duplicates
+    fcs = [g.FrameContentSequence[0].get("FrameComments") for g in pf]
+    want = [duplicate_note(a.subj, sl0 + k1 - 1 - i) for i in range(len(pf))]
+    check("duplicated source slices noted in FrameComments, and only those", fcs == want,
+          f"{sum(w is not None for w in want)} in range")
     sources = {s_[0].ReferencedSOPInstanceUID for s_ in srcs}
     ev = {r.ReferencedSOPInstanceUID for st in ds.SourceImageEvidenceSequence
           for se in st.ReferencedSeriesSequence for r in se.ReferencedSOPSequence}

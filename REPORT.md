@@ -2,6 +2,15 @@
 
 Collection `nlm_visible_human_project` (IDC data release v25, `idc-index-data==25.0.5`).
 
+Prior work is listed, with links, in README.md, "Prior work". This report uses these short names for it:
+* **the male technical report:** Spitzer V et al., *J Am Med Inform Assoc* 3(2):118–130, 1996,
+  https://doi.org/10.1136/jamia.1996.96236280;
+* **the IDC conversion notes:** https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion;
+* **DU:** the University of Denver models, Andreassen et al. 2023, https://doi.org/10.1038/s41597-022-01905-2,
+  with the data at https://doi.org/10.56902/COB.vh.2022.0;
+* **BoneHub:** https://huggingface.co/datasets/BoneHub/visible-human-3d-models;
+* **VOXEL-MAN SIO:** the Segmented Internal Organs of the Visible Human Male, https://doi.org/10.5281/zenodo.15882019.
+
 ## What IDC has
 
 IDC has no single whole-body CT series for either subject. Each body was scanned in
@@ -131,7 +140,8 @@ images as the IDC stitch above (`scripts/06_compare_hf_ct.py`, `reports/*_ct_vs_
     One of the 4 is justified. IDC VHP-M frozen HFS instances 254 and 255 (SliceLocation 1259 and
     1260) have byte-identical pixel data, the only duplicated image in the 1 mm series, and the
     DU volume keeps one copy. The notes of the IDC conversion explain it: that slice was lost, and the
-    source has a copy of its neighbour in its place (ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion).
+    source has a copy of its neighbour in its place
+    ([IDC conversion notes](https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion)).
 * As a result, z offsets between the two volumes accumulate along the body, from +3 slices at the
   vertex to −4 at the feet (VHP-F) and from +2 to −2 (VHP-M). Mapping the bone labels onto the
   IDC stitch (or onto the IDC DICOM) therefore needs a piecewise shift per block, not one translation.
@@ -390,6 +400,17 @@ Sampling is bilinear, values are rounded to integers, and anything outside the s
     interpolated.
   * The acquisition attributes of the source slice are copied (KVP, mA, exposure, filter, kernel). ImageComments
     gives the NLM image number and the source FOV.
+  * **SliceLocation is the NLM image number** (user decision B, 2026-12-01). The IDC source CT does the same,
+    since that number is also the number of the cryosection at the same level. It increases toward the feet,
+    1 mm per slice. Files written before this decision carry z.
+* **A slice made from a duplicated source image says so** (user decision D, 2026-12-01). In the source, VHP-M
+  NLM 1260 is a copy of 1259, because the slice was lost (see "The dataset's CT compared with the IDC stitch").
+  The derived slice keeps the pixels, as the IDC conversion did; adds a sentence to ImageComments
+  (single-frame), or to that frame's FrameComments (Enhanced CT); and `27` checks it. The list of such slices is
+  `vhp.DUPLICATE_CT_SLICES`. Files written before this decision lack the sentence.
+* **Checked on a crop of VHP-M (slices 240–269, both forms):** B and D, with `27` passing in full. dciodvfy shows
+  0 errors and 0 warnings; dcentvfy shows the usual 7 Clinical Trial warnings. The full CT series take B and D at
+  the final regeneration.
 * **Multi-frame:** Enhanced CT Image Storage, one instance.
   * Frame layout: frames are in ascending z (see the Slicer section below), with Stack ID and In-Stack Position
     as dimensions.
@@ -511,8 +532,10 @@ requests).
   * VHP-F, 21 photos: avf1492b–avf1497b, avf1977c–avf1978b, avf2329c–avf2330a.
   * VHP-M, 12 photos: a_vm2424–a_vm2435.
   * They are placeholders. The male technical report says: "Anatomic slices missing due to kerf loss were
-    indicated by the use of empty files as place holders" (Spitzer et al., JAMIA 1996, quoted in the notes of
-    the IDC conversion). All of them lie at block boundaries.
+    indicated by the use of empty files as place holders"
+    ([doi:10.1136/jamia.1996.96236280](https://doi.org/10.1136/jamia.1996.96236280), quoted in the
+    [IDC conversion notes](https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion)).
+    All of them lie at block boundaries.
 
 ## What is produced (`33_xc_downsample.py`)
 
@@ -565,6 +588,15 @@ requests).
   * The dataset DOI and Clinical Trial Subject module are as for the CT.
   * RGB, 8 bit, pixel-interleaved, uncompressed: the multi-frame Pixel Data is 1.4–1.6 GB, under the 32-bit
     length limit.
+  * **No SliceThickness** (user decision C, 2026-12-01).
+    * Single-frame: empty (Type 2). Multi-frame: left out of Pixel Measures; SpacingBetweenSlices there is 1.
+    * This follows the IDC conversion, which leaves it out for the photographs, "theoretically zero, since these
+      are photographs not slices".
+    * A VHP-M slice is one photograph. A VHP-F slice is the mean of three photographs 0.33 mm apart.
+    * dciodvfy accepts both forms without it, with no new warnings. SimpleITK (GDCM) still places every slice
+      and frame at its position.
+    * Series written before this decision say 1: 1101–1104 until the final regeneration. 1105/1106 were written
+      after it.
 
 ## Validation (`35_xc_dicom_qc.py --validate`)
 
@@ -816,6 +848,18 @@ series 1107.
 * **Checked by eye in 3D Slicer before any DICOM was written.** The user's verdict: VHP-M looks great. VHP-F is
   not as good, and its quality varies along the body, as expected, but it is much better than before.
 
+## Earlier alignment of cryosections to CT
+
+* **VOXEL-MAN** aligned the downscaled VHP-M cryosections to the frozen CT for their Segmented Internal Organs.
+  * Coverage: the torso, NLM mm 1256–2029, 1 mm isotropic.
+  * Reference: [doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019); described in Höhne et al.
+    2001, [doi:10.1055/s-0038-1634481](https://doi.org/10.1055/s-0038-1634481), and Pommert et al. 2001,
+    [doi:10.1016/S1361-8415(01)00044-5](https://doi.org/10.1016/S1361-8415(01)00044-5).
+  * Their cryosection and CT images are paired by NLM number. They could serve to check this shift over the
+    VHP-M torso; that has not been done.
+* **DU** aligned the CT to their cryosection stack, with no transform between them published (see "University of
+  Denver musculoskeletal labels").
+
 ## Why one translation cannot fit everywhere
 
 * **The CT is 2–3 scans.** The body was turned around between the head-first and feet-first series, and the
@@ -833,30 +877,36 @@ series 1107.
 
 * **Images:** the realigned volume (the geometry of 1103) as luma, against the coarse CT (the geometry of 1001)
   in HU. Both are reduced to block means of 4 × 4 pixels × 4 slices, about 4 mm.
-* **Start:**
-  * z from the best normalized cross-correlation of the body's cross-section area along z: 0.982 for VHP-M,
-    0.985 for VHP-F. The tissue of the cryosections is the pixels with red above blue, since the gel is blue.
-  * x and y from the median difference of the body centroids over the matched slices.
-  * The z offset is about −980 mm, because the cryosection z is minus the NLM mm (the vertex at −1001), while
-    the CT z is the scanner's (the vertex near −20 to −40).
-* **Fit:** Mattes mutual information, 32 bins, 30 % random samples, the CT body dilated by about 2 cm as mask;
-  regular-step gradient descent at 16, 8 and 4 mm. The translation t maps CT points to cryosection points,
-  the ITK convention: p_xc = p_ct + t. The shifted series have IPP − t.
-* **Check against the NLM numbering, which the fit does not use.**
-  * The male technical report says that once CT and anatomic slices were aligned, both "were renumbered to
-    reflect the correspondence", from 1001 (quoted in the notes of the IDC conversion).
-  * By number, t_z = −986.00 mm for VHP-M: CT NLM 1006 lies at z −20, and cryosection mm 1006 at −1006.
-  * For VHP-F it is −963.33 mm, taking the middle photo of each mm. Its own numbering is assumed to correspond
-    in the same way.
-  * The fit gives −986.91 and −965.43: 0.9 mm and 2.1 mm from the numbering.
+The translation t maps CT points to cryosection points, the ITK convention: p_xc = p_ct + t. The shifted series
+have IPP − t.
 
-| Subject | Start (mm) | t (mm, LPS) | Mattes MI, start → fit |
-|---|---|---|---|
-| VHP-M | 337.5, −171.7, −979.0 | 336.59, −165.93, −986.91 | −0.155 → −0.188 |
-| VHP-F | 361.4, −172.7, −965.0 | 358.51, −158.93, −965.43 | −0.140 → −0.243 |
+* **z comes from the NLM numbering, not from the images** (user decision A, 2026-12-01, after the notes of the
+  IDC conversion).
+  * The male technical report ([doi:10.1136/jamia.1996.96236280](https://doi.org/10.1136/jamia.1996.96236280))
+    says that once the CT and the anatomic slices were aligned, both "were renumbered to reflect the
+    correspondence", from 1001. So CT image n and cryosection mm n are one level.
+  * For VHP-M, t_z = −986.000 mm: CT image 1006 lies at z −20, and cryosection mm 1006 at −1006.
+  * For VHP-F, t_z = −963.333 mm, stored as −963.33 (the shift is kept to 0.01 mm), taking the middle photo of
+    each mm. Its numbering is assumed to correspond in
+    the same way.
+  * The offset is the same for every number both stacks have: 1873 (M) and 1730 (F).
+  * The cryosection z is minus the NLM mm (the vertex at −1001), and the CT z is the scanner's (the vertex near
+    −20 to −40), hence offsets near −1 m.
+* **x and y by mutual information, with z fixed.** Mattes MI, 32 bins, 30 % random samples, the CT body dilated
+  by about 2 cm as mask, regular-step gradient descent at 16, 8 and 4 mm. The start is the median difference of
+  the body centroids at matching numbers. The tissue of the cryosections is the pixels with red above blue,
+  since the gel is blue.
 
-* **Rotation about the slice normal**, fitted for comparison: +0.61° for VHP-M and −1.55° for VHP-F. Each
-  changes t by less than 0.3 mm and improves the metric by about 2 %. It is not used.
+| Subject | t (mm, LPS), used | Mattes MI, start → fit | With z free, for the record | Its MI |
+|---|---|---|---|---|
+| VHP-M | 336.59, −165.95, −986.00 | −0.159 → −0.187 | 336.59, −165.93, −986.91 | −0.188 |
+| VHP-F | 358.54, −158.87, −963.33 | −0.138 → −0.238 | 358.51, −158.93, −965.43 | −0.243 |
+
+* **The first version of the fit had z free.** That is what the user checked in Slicer. It came within 0.9 mm
+  (M) and 2.1 mm (F) of the numbering, and its x and y are within 0.06 mm of the present ones. Started from the
+  cross-section area profile alone, z would be −979 (M) and −965 (F).
+* **Rotation about the slice normal**, fitted for comparison with z fixed: +0.65° for VHP-M and −1.56° for VHP-F.
+  Each changes x and y by less than 0.3 mm and improves the metric by about 2 %. It is not used.
 * **Roughness:** the in-plane translation is refitted with the CT masked to each of six body regions
   (fractions of the body length). The table gives the region's difference from the global translation, in mm.
   z is not refitted per region, because a slab of near-uniform anatomy, such as the thighs, barely constrains
@@ -864,12 +914,12 @@ series 1107.
 
 | Region | VHP-M | VHP-F |
 |---|---|---|
-| Head | 6.2 | 19.6 |
-| Thorax | 4.3 | failed (247.7), probably because the CT cuts off the arms there |
+| Head | 6.1 | 19.8 |
+| Thorax | 4.4 | failed (247.8), probably because the CT cuts off the arms there |
 | Abdomen, pelvis | 0.6 | 4.5 |
-| Thighs | 2.5 | 3.3 |
+| Thighs | 2.5 | 3.5 |
 | Legs | 4.3 | 7.9 |
-| Feet | 6.4 | 10.5 |
+| Feet | 6.0 | 9.6 |
 
 * **Figures:** `reports/xc_ct_translation_<SUBJ>.png`, coronal and sagittal views: CT, cryosection, and a
   40 mm checkerboard.
@@ -883,9 +933,13 @@ series 1107.
 
 * **What it loads:** the coarse CT, the realigned RGB volume (as a vector volume) and the transform, with the
   colour at 50 % over the CT.
-* **The transform:** Slicer reads it as moving the cryosections by −t, as intended. Its translation to parent
-  is (336.59, −165.93, 986.91) mm for VHP-M and (358.51, −158.93, 965.43) for VHP-F (RAS), which is −t.
+* **The transform:** Slicer reads it as moving the cryosections by −t, as intended. For the free-z version
+  checked by the user, its translation to parent is (336.59, −165.93, 986.91) mm for VHP-M and (358.51,
+  −158.93, 965.43) for VHP-F (RAS), which is −t.
 * **For the user:** the transform can be switched off, or edited, in the Transforms module.
+* **Verdict (user, 2026-12-01), on the free-z version:** VHP-M looks great. VHP-F is less good and varies along
+  the body, as expected, but is much better than before. The present version differs from it by 0.9 mm (M)
+  and 2.1 mm (F) in z.
 
 ## DICOM
 
@@ -902,8 +956,11 @@ series 1107.
   * Spatial Locations Preserved NO stays on the source photos of the slices that were moved in plane, as in
     1103/1104. The shift moves positions, not pixels.
 * **The headers state the shift, the method, and how rough it is.** DerivationDescription and ImageComments say
-  the in-plane offset differs by body region by up to 6 mm (VHP-M) or 20 mm (VHP-F). For the multi-frame form
-  this is in ImageComments.
+  that z comes from the NLM numbering and x and y from mutual information, and that the in-plane offset
+  differs by body region by up to 6 mm (VHP-M) or 20 mm (VHP-F). For the multi-frame form this is in
+  ImageComments.
+* **SliceThickness:** empty (single-frame) or absent (multi-frame Pixel Measures), as for every colour series
+  since decision C (see "DICOM content" of the colour cryosections).
 * **UIDs:** new, deterministic.
 
 **Series 1107 (`45_xc_ct_registration.py`):** Spatial Registration Storage, Modality REG, in the cryosection
@@ -912,7 +969,8 @@ study.
 * **The Registration Sequence** has one item per Frame of Reference, each with a RIGID matrix into the CT's
   coordinates:
   * the CT's, 1001–1004: identity;
-  * 1103/1104's: translation −t, coded (125024, DCM, "Image Content-based Alignment");
+  * 1103/1104's: translation −t, coded (125024, DCM, "Image Content-based Alignment"); x and y come from the
+    images, z from the NLM numbering;
   * 1105/1106's: identity, since their positions already carry −t.
 * **The items name Frames of Reference, not images**, so each applies to every series in it.
 * **Comments:** FrameOfReferenceTransformationComment is LO, 64 characters, so the full account is in
@@ -921,7 +979,9 @@ study.
 
 ## Validation
 
-* **1105/1106 (`35_xc_dicom_qc.py --shifted --validate`), both subjects and both forms, 2026-12-01:** all pass.
+* **1105/1106 (`35_xc_dicom_qc.py --shifted --validate`), both subjects and both forms:** all pass, both when
+  first written on 2026-12-01 and when regenerated on 2026-12-02 after decisions A (z from the numbering) and C
+  (no SliceThickness). 1107 was regenerated with them and passes too.
   * Pixels equal the realigned volume (pydicom, and SimpleITK/GDCM).
   * Every position equals the 1103/1104 position minus t, and SimpleITK's physical points agree.
   * The Frame of Reference is the new one; the series number is 1105 or 1106.

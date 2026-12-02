@@ -3,38 +3,48 @@
  "convention": "ITK fixed-to-moving: p_xc = p_ct + t, LPS mm; a shifted cryosection series has IPP - t",
  "fixed": "VHP-M_coarse_ct.nrrd (series 1001 geometry), 4x4x4 block means",
  "moving": "VHP-M_xc_rgb_1mm_aligned (series 1103 geometry), luma, 4x4x4 block means",
- "start_t_mm": [
-  337.54,
-  -171.69,
-  -979.0
- ],
- "start_area_profile_ncc": 0.982,
- "t_mm": [
+ "z_from": "NLM numbering: CT image n and cryosection mm n are one level (fixed; x and y fitted)",
+ "t_z_numbering_mm": -986.0,
+ "numbers_compared": 1873,
+ "t_free_z_mm": [
   336.59,
   -165.93,
   -986.91
  ],
+ "mattes_mi_free_z": -0.1881,
+ "t_z_area_profile_mm": -979.0,
+ "area_profile_ncc": 0.982,
+ "start_t_mm": [
+  337.49,
+  -172.0,
+  -986.0
+ ],
+ "t_mm": [
+  336.59,
+  -165.95,
+  -986.0
+ ],
  "ipp_shift_mm": [
   -336.59,
-  165.93,
-  986.91
+  165.95,
+  986.0
  ],
- "mattes_mi_start": -0.1551,
- "mattes_mi_final": -0.1881,
+ "mattes_mi_start": -0.1586,
+ "mattes_mi_final": -0.1873,
  "inplane_rotation": {
-  "angle_z_deg": 0.61,
+  "angle_z_deg": 0.65,
   "t_mm": [
-   336.42,
-   -166.17,
-   -986.84
+   336.41,
+   -166.21,
+   -986.0
   ],
   "centre_mm": [
    3.85,
    6.9,
    -822.69
   ],
-  "mattes_mi": -0.241,
-  "mattes_mi_translation_only": -0.237
+  "mattes_mi": -0.2407,
+  "mattes_mi_translation_only": -0.2367
  },
  "regions": [
   {
@@ -46,9 +56,9 @@
    "fit_ok": true,
    "dxy_mm": [
     3.4,
-    5.2
+    5.1
    ],
-   "dxy_norm_mm": 6.2
+   "dxy_norm_mm": 6.1
   },
   {
    "region": "thorax",
@@ -58,10 +68,10 @@
    ],
    "fit_ok": true,
    "dxy_mm": [
-    0.2,
-    4.3
+    0.3,
+    4.4
    ],
-   "dxy_norm_mm": 4.3
+   "dxy_norm_mm": 4.4
   },
   {
    "region": "abdomen, pelvis",
@@ -97,7 +107,7 @@
    ],
    "fit_ok": true,
    "dxy_mm": [
-    -1.0,
+    -0.9,
     -4.2
    ],
    "dxy_norm_mm": 4.3
@@ -111,9 +121,9 @@
    "fit_ok": true,
    "dxy_mm": [
     2.4,
-    -5.9
+    -5.5
    ],
-   "dxy_norm_mm": 6.4
+   "dxy_norm_mm": 6.0
   }
  ]
 }
