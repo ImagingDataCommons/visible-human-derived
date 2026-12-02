@@ -37,9 +37,12 @@ Planned, not yet done (see [PLAN.md](PLAN.md)):
 * **More:** [PLAN.md](PLAN.md) has the status and next steps, and [REPORT.md](REPORT.md) the methods, findings and
   measurements.
 
-The derived dataset will be published on Zenodo under the concept DOI
-[10.5281/zenodo.24544425](https://doi.org/10.5281/zenodo.24544425) (reserved, not yet resolving). It will then
-be ingested into IDC. This repository will be released with it.
+The CT and colour cryosection series are submitted to IDC as the analysis result **VHP-WholeBody-Volumes**,
+"Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible Human Project collection"
+([idc-comet#83](https://github.com/ImagingDataCommons/idc-comet/pull/83)). The planned segmentations are not part
+of it. It will be published on Zenodo under the concept DOI
+[10.5281/zenodo.24544425](https://doi.org/10.5281/zenodo.24544425) (reserved, not yet resolving), and this
+repository will be released with it.
 
 ## Source data
 
@@ -135,5 +138,6 @@ a time: some steps need 9–14 GB of memory.
 
 ## License
 
-The code in this repository is licensed under the [Apache License 2.0](LICENSE). The source data and the DICOM
-derived from them are under the licenses of their sources, listed above.
+The code in this repository is licensed under the [Apache License 2.0](LICENSE). The source data are under the
+licenses of their sources, listed above. The DICOM series of VHP-WholeBody-Volumes are released under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

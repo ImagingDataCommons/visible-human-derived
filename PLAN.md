@@ -122,13 +122,22 @@ the first release is a downsampled colour volume per subject, made from the IDC 
 8. **Publication** (the CT and the downsampled colour cryosections together):
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
    * IDC submission: ImagingDataCommons/idc-comet#83 (2026-12-02), against `release/v26`. It adds the
-     analysis result `visible_human_derived` (`collections/analysis/visible_human_derived.yaml`).
-     * The submitter manifest is at `gs://visible-human-derived-review/visible_human_derived-v26.csv`
+     analysis result `vhp_wholebody_volumes` (`collections/analysis/vhp_wholebody_volumes.yaml`).
+     * **Name** (user, 2026-12-02): VHP-WholeBody-Volumes, "VHP-WholeBody-Volumes: Reconstructed continuous
+       whole-body CT and cryosection volumes for the NLM Visible Human Project collection". It replaced
+       Visible-Human-Derived, because this analysis result holds none of the planned segmentations. The
+       repository keeps its name. No DICOM header carries the collection name, so nothing was regenerated.
+     * **Licence** (user, 2026-12-02): CC BY 4.0.
+     * **Description** (user's review, 2026-12-02): written as content already in IDC; it cites this
+       repository as reference [6]; `zenodo.manifests: []` makes the Zenodo description carry the IDC
+       introduction and the Acknowledgments section with the IDC funding statement.
+     * The submitter manifest is at `gs://visible-human-derived-review/vhp_wholebody_volumes-v26.csv`
        (18058 additions), written by `47`.
      * ETL needs read access to that bucket, or the folder copied into `idc-converted-data`.
-     * To confirm in the PR: id, name and title; licence (NLM Terms for now); Zenodo creators and
-       citation; the deposit's record ID and version DOI. Deposit 24544426 exists but is not readable
-       with the available Zenodo token.
+     * To confirm in the PR: Zenodo creators and citation; the deposit's record ID and version DOI.
+       Deposit 24544426 exists but is not readable with the available Zenodo token; its title must
+       become the new one.
+     * This repository must be public when the analysis result is, since its description cites it.
    * Release this repository, `visible-human-derived`, together with the data.
 9. **Smaller items:**
    * `data/ct_headers.pkl` is a pandas pickle. For a public repository, CSV or Parquet is safer, because

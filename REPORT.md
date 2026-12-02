@@ -1053,11 +1053,12 @@ colour 1101–1106 of both subjects, and the registration objects 1107.
 
 # IDC submission (2026-12-02)
 
-The 22 series are submitted to IDC as a new analysis result, `visible_human_derived`, in
-ImagingDataCommons/idc-comet#83 against `release/v26`.
+The 22 series are submitted to IDC as a new analysis result, VHP-WholeBody-Volumes
+(`vhp_wholebody_volumes`, "Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible
+Human Project collection"), under CC BY 4.0, in ImagingDataCommons/idc-comet#83 against `release/v26`.
 
 * **Submitter manifest** (`47_submitter_manifest.py`):
-  * `gs://visible-human-derived-review/visible_human_derived-v26.csv`, MD5
+  * `gs://visible-human-derived-review/vhp_wholebody_volumes-v26.csv`, MD5
     `bfa02b4f0b951442528f309153fe3332`;
   * one row per instance, 18058 additions, following idc-comet's `docs/submitter-manifest.md`:
     the analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the path
@@ -1081,8 +1082,8 @@ ImagingDataCommons/idc-comet#83 against `release/v26`.
 ```
 gcloud storage objects list "gs://visible-human-derived-review/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
 .venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom gs://visible-human-derived-review \
-    work/submitter/visible_human_derived-v26.csv --bucket-md5 work/submitter_bucket_md5.txt
-gcloud storage cp work/submitter/visible_human_derived-v26.csv gs://visible-human-derived-review/
+    work/submitter/vhp_wholebody_volumes-v26.csv --bucket-md5 work/submitter_bucket_md5.txt
+gcloud storage cp work/submitter/vhp_wholebody_volumes-v26.csv gs://visible-human-derived-review/
 ```
 
 # Review copy in Google Cloud (2026-12)
