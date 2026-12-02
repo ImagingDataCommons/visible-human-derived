@@ -138,7 +138,7 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
       <p>IDC holds each body as separate CT series: head first down to the thigh, then turned and scanned feet first (VHP-M also has a separate ankle-to-toes series). The pieces join by NLM image number, which runs on across series, and the junction slices match as well as neighbours inside a series (NCC 0.973 F, 0.965 M). The later pieces are placed by small integer-pixel offsets. No flip is needed.</p>
       <ul>
         <li><b>Resampled once, in-plane only.</b> Slices whose native spacing equals the grid's are copied exactly. The others get a Gaussian anti-alias filter where they are downsampled, then bilinear sampling. Slices stay 1&nbsp;mm apart and 1&nbsp;mm thick.</li>
-        <li><b>Two forms:</b> CT Image, one file per slice (1001/1003), and Enhanced CT, one file (1002/1004). Each slice or frame references the IDC instance it came from.</li>
+        <li><b>Two forms:</b> CT Image, one file per slice (1001/1003), and Enhanced CT, one file (1002/1004). Each single-frame slice references the IDC instance it came from. Each Enhanced CT frame names its NLM image in Frame Label, and the file lists all its source instances.</li>
         <li><b>Placement:</b> in the study of the first head-first series, with one new Frame of Reference per subject shared by all four series.</li>
         <li><b>Dataset DOI</b> <code>10.5281/zenodo.24544425</code> (reserved) is in <code>OtherClinicalTrialProtocolIDsSequence</code>, as in IDC's derived collections.</li>
       </ul>
