@@ -28,6 +28,7 @@ Planned, not yet done (see [PLAN.md](PLAN.md)):
   ([doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019)), as DICOM segmentations.
 
 **Status:** work in progress; nothing is published yet.
+
 * **Final regeneration:** all 22 series were regenerated from commit `73d0131` and validated on 2026-12-02:
   * the whole-body CT on two in-plane grids, both of which will be released;
   * the colour cryosection volumes as acquired, realigned, and shifted to the CT, all of which will be released;
