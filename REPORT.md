@@ -325,8 +325,9 @@ it can be published in IDC and segmentations can reference it. Scripts `25`–`2
 | VHP-M | coarse, 0.9375 mm | 522 × 552 × 1877 | 1622 | 1877 files, 1.01 GB | 1 file, 1.01 GB |
 | VHP-M | fine, 0.527344 mm | 929 × 984 × 1877 | 231 | 1877 files, 3.20 GB | 1 file, 3.20 GB |
 
-Slice spacing is 1 mm everywhere, and the slices run from the vertex to the toes. The fine spacing is the
-finest native pixel spacing of the subject (the head series), as written in the source PixelSpacing.
+Slices are 1 mm apart and 1 mm thick everywhere, and they run from the vertex to the toes (see the next
+section). The fine spacing is the finest native pixel spacing of the subject (the head series), as written in
+the source PixelSpacing.
 
 Every grid has Columns × Rows a multiple of 8, so that each frame of a BINARY segmentation on it is a whole
 number of bytes. DICOM packs 1-bit frames back to back with no padding between them (PS3.5 8.1.1), and readers
@@ -334,6 +335,34 @@ have repeatedly mishandled frames that start mid-byte: DCMTK, and with it dcmqi 
 encoding in 2018, for decoding in 2021, and again in 2026 ([dcmqi issue 341](https://github.com/QIICR/dcmqi/issues/341)).
 The coarse grids already met this. The fine grids, at first 996 × 991 (F) and 929 × 982 (M), have rows added at the
 posterior edge (1 for F, 2 for M) with the origin unchanged, so the exact copies are unaffected. `27` checks it.
+
+## Slice spacing and thickness
+
+The grids are resampled in-plane only, never along z. Slice k of every grid is the source slice with NLM
+image number sl0 + k, at z = z0 − k. The spacing and thickness are therefore those of the source.
+
+* **Source:** every slice of the five series used has SliceThickness 1.0 and lies 1 mm from the next, along
+  both ImagePositionPatient and SliceLocation. This includes the head. Its finer pixels come from a smaller
+  reconstruction FOV on the same 512 × 512 matrix (250 mm for F, 270 mm for M), not from thinner slices.
+  Head voxels are 0.49 × 0.49 × 1 mm (F) and 0.53 × 0.53 × 1 mm (M), against 0.72–0.94 mm pixels at
+  FOV 370–480 mm elsewhere.
+* **Unused series:** the VHP-M Normal series, left out above, mix thicknesses. The head-first series has 1 mm
+  slices to NLM image 1161, then 3 mm slices that are mostly 3 mm apart, with three 6 mm steps. The feet-first
+  series has 5 mm slices.
+* **Output:** SliceThickness is 1 on every grid and in both forms. SpacingBetweenSlices, 1, is only in the
+  Enhanced CT (Pixel Measures), because the CT Image module has no such attribute. Slice positions step by
+  exactly 1 mm.
+* **Checks in `25_ct_grid.py`:** NLM image numbers run 1 apart over the whole body. In the first series, z is
+  1 mm from slice to slice. Every source slice has SliceThickness 1, which matters because `26_ct_to_dicom.py`
+  writes 1 rather than copying the value.
+* **Across series junctions:** each series has its own frame of reference, and the body was repositioned
+  between scans, so source z values cannot be compared across a junction. The 1 mm step there rests on the
+  NLM image numbers continuing and on the NCC match described in "How the pieces fit". The first slice of the
+  lower series is the best of its first 40 at matching the last slice of the upper series. Its NCC equals that
+  of adjacent slices inside a series. At the VHP-M ankle junction the match is flat over 0–2 mm, so the step
+  there is assumed, and it could be off by up to 2 mm.
+* **Limit:** the 1 mm thickness is the value recorded in the 1993 headers. It has not been measured from
+  the images.
 
 ## Resampling (`25_ct_grid.py`)
 

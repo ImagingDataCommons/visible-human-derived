@@ -4,7 +4,9 @@ source IDC DICOM, as the pixel source of the DICOM series made by 26_ct_to_dicom
     25_ct_grid.py <VHP-F|VHP-M> <coarse|fine> <dicom dir> <series dir> <stitch dir> <out dir> <reports dir>
 
 Geometry is that of 04_stitch.py: LPS patient coordinates of the first (head-first) series,
-slice k = NLM image number (SliceLocation) sl0 + k at z = z0 - k (1 mm). The later series are
+slice k = NLM image number (SliceLocation) sl0 + k at z = z0 - k (1 mm). There is no resampling
+along z, and every source slice is 1 mm thick (asserted), the SliceThickness that
+26_ct_to_dicom.py writes. The later series are
 placed by the integer-pixel junction offsets of 04_stitch.py (vhp.stitch_geometry), applied as
 mm translations, so the coarse and fine grids lie in one patient space.
 
@@ -75,6 +77,7 @@ for s, f in files:
     assert abs(ps[0] - ps[1]) < 1e-9, (f, ps)
     assert [float(v) for v in ds.ImageOrientationPatient] == [1, 0, 0, 0, 1, 0], f
     assert float(ds.RescaleSlope) == 1 and float(ds.RescaleIntercept) == INTERCEPT, f
+    assert float(ds.SliceThickness) == 1, (f, ds.SliceThickness)   # 26_ct_to_dicom.py writes 1
     hdr.append(dict(series_idx=s, file=f, sl=float(ds.SliceLocation), ps=ps[0],
                     ipp=[float(v) for v in ds.ImagePositionPatient],
                     rows=int(ds.Rows), cols=int(ds.Columns),
