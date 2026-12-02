@@ -58,7 +58,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * **A release tag** can be put on `73d0131` without changing the DICOM.
    * **Not run:** the Slicer checks (`29` for the CT, `36` for the colour). `29` passed on the earlier files of
      the same geometry, and `36` still needs `--aligned`/`--shifted` support.
-3. **OHIF check**, not done yet: both forms, including MPR. All 16 series are in the review store, with one OHIF
+3. **OHIF check**, not done yet: both forms, including MPR. All 22 final series are in the review store, with one OHIF
    link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files stay in
    the browser, remains an option for local files.
 4. **Values to review once more before publishing:**
@@ -247,9 +247,19 @@ repository's decisions.
 
 ## Review staging (2026-12-01)
 
-All 16 series as written by 2026-11-30, before the final regeneration, are in a Google Cloud DICOM store for
-review: CT 1001–1004 and colour 1101–1104 of both subjects, 29.7 GB. Everything is in project `idc-external-031`,
-region `us-central1`. REPORT.md, "Review copy in Google Cloud", has the same locations with who can read each,
+All 22 final series are in a Google Cloud DICOM store for review: CT 1001–1004 and colour 1101–1107 of both
+subjects, 35.7 GB, from the final regeneration (commit `73d0131`). Everything is in project `idc-external-031`,
+region `us-central1`.
+
+* **Refreshed 2026-12-02.**
+  * The 16 series first staged on 2026-12-01 were deleted by DICOMweb DELETE. Each is a long-running operation,
+    and the UIDs were unchanged.
+  * Then all 22 folders were uploaded and imported (`review/upload_import.sh`).
+* **Checked through the proxy:** the store holds exactly the 22 series, with full instance and frame counts, all
+  stamped `73d0131` and `Imaging Data Commons`.
+* **Checked against the local files:** every bucket folder is identical in object count and bytes, with no extra
+  objects.
+* **The review page** (version 7) lists all 22 series and has a "Download the files" section for the bucket. REPORT.md, "Review copy in Google Cloud", has the same locations with who can read each,
 the checks, the retrieval speed, the viewer findings and the setup commands. This section adds what is needed to
 operate it.
 
@@ -260,7 +270,7 @@ operate it.
 | Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd | Shared with anyone who has the link. Source: `review/index.html` |
 | DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | `roles/healthcare.dicomViewer` for `allAuthenticatedUsers` (user, 2026-12-01) and for the proxy's service account |
 | Healthcare dataset | `visible-human-derived` | Holds only this store |
-| Staging bucket | `gs://visible-human-derived-review` | The files the store was imported from: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/` and `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned>/`. The Healthcare service agent `service-293449031882@gcp-sa-healthcare.iam.gserviceaccount.com` has `roles/storage.objectViewer` on it |
+| Staging bucket | `gs://visible-human-derived-review` | The files the store was imported from: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/` and `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/`. Reviewers can be given `roles/storage.objectViewer` to download (one since 2026-12-02; the review page tells others to ask). The Healthcare service agent `service-293449031882@gcp-sa-healthcare.iam.gserviceaccount.com` has `roles/storage.objectViewer` on it |
 | Public DICOMweb root | https://us-central1-idc-external-031.cloudfunctions.net/visible_human_derived_proxy | Read-only, no sign-in, CORS open. Cloud Run function `visible_human_derived_proxy` (Cloud Run service `visible-human-derived-proxy`), deployed with `deploy.sh` of `~/github/gcp-dicomweb-proxy` |
 | Proxy service account | `dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com` | Can only read the store |
 | OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |

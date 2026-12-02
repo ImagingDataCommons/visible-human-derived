@@ -1048,15 +1048,15 @@ colour 1101–1106 of both subjects, and the registration objects 1107.
   * **Colour (`35 --validate`, 12 series):** all checks pass, with no validator errors, and the same warnings as
     before (`reports/xc_dicom_validation_*.csv`).
   * **Registration objects (`45 --validate`, 2):** all checks pass, with no validator errors.
-* **Time:** CT 14 min (M) and 17 min (F); colour 29 min (M) and 22 min (F).
+* **Time:** CT 14 min (M) and 17 min (F); colour 29 min (M) and 37 min (F).
 * **Not rerun on these files:** the Slicer checks (`29`, `36`).
 
 # Review copy in Google Cloud (2026-12)
 
-All 16 series are in a Google Cloud Healthcare DICOM store for review, as written by 2026-11-30, before the final
-regeneration: CT 1001–1004 and colour 1101–1104 of both subjects, 29.7 GB. They are a review copy, not the
-release, which will be on Zenodo and in IDC. Manufacturer and SoftwareVersions in these files are not final;
-the UIDs are.
+All 22 final series are in a Google Cloud Healthcare DICOM store for review, 35.7 GB: CT 1001–1004 and colour
+1101–1107 of both subjects, from the final regeneration (commit `73d0131`, "Final regeneration" above). They
+replaced the 16 series first staged on 2026-12-01 from the files written before it; the UIDs are the same. The
+copy is for review, not the release, which will be on Zenodo and in IDC.
 
 ## Where the data are
 
@@ -1068,7 +1068,7 @@ Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
 | DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | Any signed-in Google account (`allAuthenticatedUsers` has `roles/healthcare.dicomViewer`) |
 | The store's own DICOMweb root | https://healthcare.googleapis.com/v1/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/dicomWeb | Same as the store, with a Google access token |
 | OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
-| Staging bucket, the files the store was imported from | `gs://visible-human-derived-review`: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/`, `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned>/` | Members of `idc-external-031` only |
+| Staging bucket, the files the store was imported from | `gs://visible-human-derived-review`: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/`, `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/` | Members of `idc-external-031`, and reviewers given `roles/storage.objectViewer` (one since 2026-12-02) |
 | Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd (source `review/index.html`) | Anyone with the link |
 
 * **Studies:** the series are in the IDC studies of their sources. The store holds only the derived series.
