@@ -9,8 +9,10 @@ mf: Enhanced CT Image Storage, one instance with all frames (see write_mf). Fram
     Plane Position, and showed head-first frame order upside down.
 
 Both forms go into the study of the first (head-first) IDC series, as new series, with one new
-Frame of Reference per subject shared by both grids and both forms. Each slice or frame refers
-to the IDC CT instance it was made from. Every instance carries the dataset DOI (vhp.trial_context).
+Frame of Reference per subject shared by both grids and both forms. Each slice refers to the IDC
+CT instance it was made from (Source Image Sequence); each frame names its NLM image in Frame Label, and
+the multi-frame instance lists all its source instances in Source Image Evidence Sequence (see write_mf).
+Every instance carries the dataset DOI (vhp.trial_context).
 Pixels: int16, stored = HU + 1024, RescaleIntercept -1024, slope 1, as in the source.
 UIDs are deterministic (pydicom generate_uid with entropy sources), so a re-run gives the same
 UIDs; a cropped test output (--crop) gets its own series and instance UIDs, a "TEST crop"
@@ -41,7 +43,13 @@ from vhp import SERIES, duplicate_note, trial_context
 CT_IMAGE = "1.2.840.10008.5.1.4.1.1.2"
 ENHANCED_CT = "1.2.840.10008.5.1.4.1.1.2.1"
 UID_TAG = ["visible-human-ct-dicom", "v1"]   # fixed UID namespace label; change the version to get new UIDs
-MF_LAYOUT = "z-ascending"   # part of the mf UIDs: the head-first frame order of 2026-11-26 had other UIDs
+# part of the mf UIDs: the head-first frame order of 2026-11-26, and the per-frame Derivation Image of 73d0131
+# (2026-12-02, too large for Google's DICOMweb metadata; see write_mf), had other UIDs
+MF_LAYOUT = "z-ascending-shared-derivation"
+# Google Cloud Healthcare leaves any sequence over about 1 MiB out of DICOMweb metadata responses (DICOM
+# conformance statement), and OHIF then cannot place the frames. 27_ct_dicom_qc.py checks every top-level sequence
+# against this, with a margin.
+METADATA_SEQUENCE_LIMIT = 0.9 * 2**20
 # part of the series/instance UIDs: the fine grids before 2026-11-28 had Columns x Rows not a multiple
 # of 8 (996 x 991, 929 x 982) and other UIDs; the coarse UIDs are unchanged
 GRID_UID = {"coarse": "coarse", "fine": "fine-rows-to-8"}
@@ -159,6 +167,28 @@ def derivation_text(r, sp, n_series):
     return (f"Whole-body CT stitched from {n_series} 1 mm IDC CT series (visible-human-derived 25_ct_grid.py): "
             f"source NLM image {r.slice_location}, translated into the patient coordinates of the first "
             f"head-first series (new Frame of Reference) and {how}")
+
+
+def mf_derivation_text(rows, sp, n_series, sf_number):
+    """Derivation Description of the multi-frame instance, for all frames (shared Derivation Image)."""
+    n, rs = len(rows), [r for r in rows if not r.exact]
+    copied = "copied without interpolation (Frame Type value 4 NONE)"
+    resampled = ""
+    if rs:
+        native = ", ".join(f"{v:g}" for v in sorted({float(r.native_spacing) for r in rs}))
+        n_aa = sum(r.sigma > 0 for r in rs)
+        aa = ("" if n_aa == 0 else "Gaussian anti-alias, " if n_aa == len(rs) else
+              "Gaussian anti-alias where downsampled, ")
+        resampled = (f"resampled in-plane from {native} mm to {sp:g} mm ({aa}bilinear, rounded; "
+                     "Frame Type value 4 RESAMPLED)")
+    how = (f"all {n} frames {copied}" if not rs else f"all {n} frames {resampled}" if len(rs) == n else
+           f"of the {n} frames, {n - len(rs)} are {copied} and {len(rs)} are {resampled}")
+    text = (f"Whole-body CT stitched from {n_series} 1 mm IDC CT series (visible-human-derived 25_ct_grid.py), "
+            "translated into the patient coordinates of the first head-first series (new Frame of Reference); "
+            f"{how}. Frame Label names the source NLM image of each frame; single-frame series {sf_number} of the "
+            "same grid references the source instance of each slice.")
+    assert len(text) <= 1024, "Derivation Description is ST, at most 1024 characters"
+    return text
 
 
 def source_ref(r):
@@ -298,7 +328,14 @@ def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
 
     Functional groups whose content is the same for every frame are written once, in the shared
     group; the others per frame. Frame Type Value 4 is NONE for frames copied without
-    interpolation and RESAMPLED otherwise; image-level Image Type is MIXED where frames differ."""
+    interpolation and RESAMPLED otherwise; image-level Image Type is MIXED where frames differ.
+
+    Derivation Image is in the shared group, with an empty Source Image Sequence (Type 2), and each frame
+    names its source in Frame Label ("NLM image <n>"). A per-frame Derivation Image with each frame's
+    source reference made the Per-frame Functional Groups Sequence 1.7-1.9 MiB, and Google Cloud
+    Healthcare leaves sequences over about 1 MiB out of DICOMweb metadata, so OHIF found no frame
+    positions (METADATA_SEQUENCE_LIMIT). The UID of each frame's source is in the single-frame series of
+    the same grid, at the same position, and all sources are in Source Image Evidence Sequence."""
     series_uid = uid(subj, GRID_UID[grid], "mf", MF_LAYOUT, crop_tag, "series")
     ds = base_dataset(ref, subj, grid, "mf", ENHANCED_CT, series_uid, n_series, sp, now, crop_tag)
     ds.SOPInstanceUID = uid(subj, GRID_UID[grid], "mf", MF_LAYOUT, crop_tag, "instance")
@@ -321,15 +358,12 @@ def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
         ad, at = ds_str(r.AcquisitionDate), ds_str(r.AcquisitionTime)
         if ad and at:
             fc.FrameAcquisitionDateTime = ad + at
+        fc.FrameLabel = f"NLM image {r.slice_location}"
         if duplicate_note(subj, r.slice_location):
             fc.FrameComments = duplicate_note(subj, r.slice_location)
         g["FrameContentSequence"] = fc
         g["PlanePositionSequence"] = ds_item(ImagePositionPatient=[
             f"{origin[0]:.6f}".rstrip("0").rstrip("."), f"{origin[1]:.6f}".rstrip("0").rstrip("."), f"{z:g}"])
-        g["DerivationImageSequence"] = ds_item(
-            DerivationDescription=derivation_text(r, sp, n_series),
-            DerivationCodeSequence=Sequence([STITCHING] + ([] if r.exact else [RESAMPLING])),
-            SourceImageSequence=seq(source_ref(r)))
         g["IrradiationEventIdentificationSequence"] = ds_item(IrradiationEventUID=irr[r.source_series])
         g["CTImageFrameTypeSequence"] = ds_item(
             FrameType=frame_type(r), PixelPresentation="MONOCHROME", VolumetricProperties="VOLUME",
@@ -345,10 +379,14 @@ def write_mf(vol, sp, origin, sl, subj, grid, ref, outdir, crop_tag, n_series, n
         "PixelValueTransformationSequence": ds_item(RescaleIntercept=INTERCEPT, RescaleSlope=1, RescaleType="HU"),
         "FrameVOILUTSequence": ds_item(WindowCenter=40, WindowWidth=400),
         "FrameAnatomySequence": ds_item(AnatomicRegionSequence=seq(ENTIRE_BODY), FrameLaterality="U"),
+        "DerivationImageSequence": ds_item(
+            DerivationDescription=mf_derivation_text(rows, sp, n_series, SERIES_NUMBER[(grid, "sf")]),
+            DerivationCodeSequence=Sequence([STITCHING] + ([] if all(r.exact for r in rows) else [RESAMPLING])),
+            SourceImageSequence=Sequence([])),
     }
     # a macro identical in every frame moves to the shared group (Frame Content never does)
     for kw in list(per[0]):
-        if kw in ("FrameContentSequence", "PlanePositionSequence", "DerivationImageSequence"):
+        if kw in ("FrameContentSequence", "PlanePositionSequence"):
             continue
         if all(g[kw] == per[0][kw] for g in per):
             shared[kw] = per[0][kw]

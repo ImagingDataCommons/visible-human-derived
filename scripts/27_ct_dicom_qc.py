@@ -8,10 +8,15 @@
 * readback: sf with SimpleITK ImageSeriesReader (GDCM), mf with highdicom get_volume() and with
   SimpleITK; HU voxels must equal the NRRD, and origin, spacing and direction must match.
   Volumes are compared in chunks, so a fine-grid volume (3.4 GB) fits in memory.
-* provenance: each slice/frame refers to the IDC SOPInstanceUID that the IDC header table gives
-  for its NLM image number (SliceLocation), with purpose 121322. sf: SliceLocation is that NLM image
-  number. The slices made from a duplicated source image (vhp.DUPLICATE_CT_SLICES) say so in
-  ImageComments (sf) or FrameComments (mf), and no other slice does.
+* provenance: sf: each slice refers to the IDC SOPInstanceUID that the IDC header table gives for its
+  NLM image number, with purpose 121322, and SliceLocation is that NLM image number. mf: each frame's
+  Frame Label is "NLM image <n>"; Derivation Image is only in the shared group, with an empty Source
+  Image Sequence and the stitching (and, if any frame is RESAMPLED, resampling) code; Source Image
+  Evidence Sequence lists exactly the IDC instances of the frames' NLM images. The slices made from a
+  duplicated source image (vhp.DUPLICATE_CT_SLICES) say so in ImageComments (sf) or FrameComments (mf),
+  and no other slice does.
+* DICOMweb metadata: every top-level sequence is under 26_ct_to_dicom.METADATA_SEQUENCE_LIMIT (0.9 MiB),
+  since Google Cloud Healthcare leaves sequences over about 1 MiB out of metadata responses.
 * dataset DOI and Clinical Trial Subject module present, as specified in vhp.trial_context.
 * --validate: dciodvfy -new on every file; dcentvfy on the output together with its IDC source
   files (so that references resolve and Patient/Study attributes are compared with the
@@ -19,6 +24,7 @@
   <reports dir>/ct_dicom_validation.csv. Errors fail the check; warnings are listed.
 Prints one line per check and exits non-zero if any fails."""
 import argparse
+import io
 import re
 import subprocess
 import sys
@@ -30,6 +36,9 @@ import numpy as np
 import pandas as pd
 import pydicom
 import SimpleITK as sitk
+from pydicom.dataset import Dataset
+from pydicom.filebase import DicomFileLike
+from pydicom.filewriter import write_dataset
 
 sys.path.insert(0, str(Path(__file__).parent))
 from vhp import DATASET_DOI, SERIES, duplicate_note
@@ -79,6 +88,23 @@ expect = vol[k0:k1]
 h0 = pydicom.dcmread(files[0], stop_before_pixels=True)
 check("frame size", (h0.Rows, h0.Columns) == vol.shape[1:] and h0.Rows * h0.Columns % 8 == 0,
       f"{h0.Columns} x {h0.Rows} = {h0.Rows * h0.Columns} pixels, mod 8 = {h0.Rows * h0.Columns % 8}")
+
+
+def encoded_size(elem):
+    """Bytes of one data element in Explicit VR Little Endian."""
+    d = Dataset()
+    d.add(elem)
+    b = io.BytesIO()
+    fp = DicomFileLike(b)
+    fp.is_little_endian, fp.is_implicit_VR = True, False
+    write_dataset(fp, d)
+    return len(b.getvalue())
+
+
+seq_size = {e.keyword: encoded_size(e) for e in h0 if e.VR == "SQ"}
+largest = max(seq_size, key=seq_size.get)
+check("every sequence under the DICOMweb metadata limit", seq_size[largest] < ct2dcm.METADATA_SEQUENCE_LIMIT,
+      f"largest {largest} {seq_size[largest] / 2**20:.2f} MiB, limit {ct2dcm.METADATA_SEQUENCE_LIMIT / 2**20:.2f} MiB")
 
 if a.form == "sf":
     check("instances", len(files) == k1 - k0, f"{len(files)} files")
@@ -162,19 +188,32 @@ else:
           f"step along normal {np.unique(np.round(steps, 6))}")
     check("per-frame IPP", len(pf) == k1 - k0 and np.allclose(
         ipp, [[origin[0], origin[1], origin[2] - (k1 - 1 - i)] for i in range(len(pf))], atol=1e-4))
-    srcs = [g.DerivationImageSequence[0].SourceImageSequence for g in pf]
-    check("source references", all(len(s_) == 1 and s_[0].ReferencedSOPInstanceUID == sop_of_sl[sl0 + k1 - 1 - i]
-                                   for i, s_ in enumerate(srcs)), f"{len(srcs)} frames")
-    check("purpose 121322", all(s_[0].PurposeOfReferenceCodeSequence[0].CodeValue == "121322" for s_ in srcs))
-    # frame i is grid slice k1 - 1 - i, NLM image sl0 + k1 - 1 - i; FrameComments on exactly the duplicates
+    # frame i is grid slice k1 - 1 - i, NLM image sl0 + k1 - 1 - i
+    nlm = [sl0 + k1 - 1 - i for i in range(len(pf))]
+    labels = [g.FrameContentSequence[0].get("FrameLabel") for g in pf]
+    check("Frame Label is the NLM image number", labels == [f"NLM image {m}" for m in nlm],
+          f"{labels[0]} ... {labels[-1]}")
+    # Derivation Image only in the shared group (26_ct_to_dicom.write_mf), with an empty Source Image Sequence
+    sh = ds.SharedFunctionalGroupsSequence[0]
+    di = sh.DerivationImageSequence[0] if len(sh.get("DerivationImageSequence", [])) == 1 else None
+
+    def frame_type4(g):
+        return (g if "CTImageFrameTypeSequence" in g else sh).CTImageFrameTypeSequence[0].FrameType[3]
+
+    resampled = any(frame_type4(g) == "RESAMPLED" for g in pf)
+    codes = [c.CodeValue for c in di.DerivationCodeSequence] if di else None
+    check("shared Derivation Image", di is not None and len(di.SourceImageSequence) == 0
+          and not any("DerivationImageSequence" in g for g in pf)
+          and codes == ["113090"] + (["113085"] if resampled else []), f"codes {codes}")
+    # FrameComments on exactly the duplicates
     fcs = [g.FrameContentSequence[0].get("FrameComments") for g in pf]
-    want = [duplicate_note(a.subj, sl0 + k1 - 1 - i) for i in range(len(pf))]
+    want = [duplicate_note(a.subj, m) for m in nlm]
     check("duplicated source slices noted in FrameComments, and only those", fcs == want,
           f"{sum(w is not None for w in want)} in range")
-    sources = {s_[0].ReferencedSOPInstanceUID for s_ in srcs}
+    sources = {sop_of_sl[m] for m in nlm}
     ev = {r.ReferencedSOPInstanceUID for st in ds.SourceImageEvidenceSequence
           for se in st.ReferencedSeriesSequence for r in se.ReferencedSOPSequence}
-    check("source evidence", ev == sources, f"{len(ev)} instances")
+    check("source evidence: the IDC instance of each frame's NLM image", ev == sources, f"{len(ev)} instances")
     o = ds.OtherClinicalTrialProtocolIDsSequence
     check("DOI item", (len(o), o[0].ClinicalTrialProtocolID, o[0].IssuerOfClinicalTrialProtocolID,
                        ds.ClinicalTrialSponsorName, ds.ClinicalTrialProtocolID, ds.ClinicalTrialSubjectID)
