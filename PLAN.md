@@ -13,7 +13,9 @@ originals are already DICOM in IDC, and this repository will hold derived volume
   change.
 * The local folder is still `visible-human-dicom`. Renaming the folder is the user's step; Claude Code's project
   memory is keyed by the folder path.
-* Remote, since 2026-12-01: `origin` = https://github.com/fedorov/visible-human-derived (private).
+* Remote: `origin` = https://github.com/ImagingDataCommons/visible-human-derived (private). It was created under
+  `fedorov` on 2026-12-01 and transferred to the org on 2026-12-02, so org members can read it; the org gives
+  members read access by default. GitHub redirects the old URL.
 * The notes of the original IDC conversion are in
   https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion. See "Review of the IDC
   conversion notes" below.
