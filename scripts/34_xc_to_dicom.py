@@ -65,7 +65,7 @@ UID_TAG = ["visible-human-xc-dicom", "v1"]   # fixed UID namespace label; change
 SERIES_NUMBER = {"sf": 1101, "mf": 1102, "sf-aligned": 1103, "mf-aligned": 1104, "sf-shifted": 1105,
                  "mf-shifted": 1106}
 FOLDER = {"": "", "-aligned": "_aligned", "-shifted": "_shifted"}
-MANUFACTURER = "visible-human-derived"          # this repository; TODO: its URL once it is public
+MANUFACTURER = "Imaging Data Commons"           # user decision, 2026-12-01; the software is ManufacturerModelName and SoftwareVersions
 MODEL = "scripts/34_xc_to_dicom.py"
 DEVICE_SERIAL = "0"
 EVENT_SOURCE = {"DU": "from the aligned stack of the University of Denver, Andreassen et al. 2023",

@@ -48,10 +48,14 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * Coarse, 0.9375 mm (series 1001/1002), copies the trunk exactly: 86 % of VHP-M slices, 50 % of VHP-F.
    * Fine, the finest native spacing (series 1003/1004), copies the heads exactly.
    * The two complement each other (REPORT.md, "Coarse or fine grid"), and share one Frame of Reference.
-2. **Final regeneration of every series, from a tagged commit**, so that `SoftwareVersions` names a real commit.
-   The current files carry development hashes.
-   * **Set first:** `MANUFACTURER` = `Imaging Data Commons` in `26`, `34` and `45` (see 4). Decisions B, C and D
-     are already in the code (see "Review of the IDC conversion notes").
+2. **Final regeneration of every series, from one clean commit**, so that `SoftwareVersions` names a real
+   commit. The current files carry development hashes.
+   * **Done before the run (2026-12-02):** `MANUFACTURER` is `Imaging Data Commons` in `26` and `34`, and `45`
+     uses `34`'s. Decisions B, C and D are in the code (see "Review of the IDC conversion notes").
+   * **SoftwareVersions is the commit hash** (`git describe --always --dirty`, with no tags in the repository). A
+     release tag can be put on that commit later without changing the DICOM.
+   * **The tree must stay clean during the run.** The validators write their CSVs to a scratch folder, and the
+     CSVs are copied into `reports/` afterwards.
    * **CT, both grids and both forms, both subjects:**
      * check that `work/ctdicom/<SUBJ>_{coarse,fine}_ct.nrrd` exist, or run `25` (2–5 min each);
      * then `26`, `27 --validate`, and `29` in Slicer.

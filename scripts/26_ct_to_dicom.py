@@ -47,7 +47,7 @@ MF_LAYOUT = "z-ascending"   # part of the mf UIDs: the head-first frame order of
 GRID_UID = {"coarse": "coarse", "fine": "fine-rows-to-8"}
 SERIES_NUMBER = {("coarse", "sf"): 1001, ("coarse", "mf"): 1002, ("fine", "sf"): 1003, ("fine", "mf"): 1004}
 # Equipment that made the derived series (General / Enhanced General Equipment)
-MANUFACTURER = "visible-human-derived"          # this repository; TODO: its URL once it is public
+MANUFACTURER = "Imaging Data Commons"           # user decision, 2026-12-01; the software is ManufacturerModelName and SoftwareVersions
 MODEL = "scripts/26_ct_to_dicom.py"
 DEVICE_SERIAL = "0"
 INTERCEPT = -1024
