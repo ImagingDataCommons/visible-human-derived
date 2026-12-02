@@ -3,7 +3,7 @@
 This is the plan of record and the hand-off document. Findings and methods are in `REPORT.md`; the README
 gives the overview. Start a new working session by reading "Where things stand" and "Next steps" below.
 
-## Where things stand (2026-11-30)
+## Where things stand (2026-12-02)
 
 **Repository name: `visible-human-derived`** (user, 2026-11-30). It replaces `visible-human-dicom`, because the
 originals are already DICOM in IDC, and this repository will hold derived volumes and the segmentations.
@@ -48,20 +48,16 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * Coarse, 0.9375 mm (series 1001/1002), copies the trunk exactly: 86 % of VHP-M slices, 50 % of VHP-F.
    * Fine, the finest native spacing (series 1003/1004), copies the heads exactly.
    * The two complement each other (REPORT.md, "Coarse or fine grid"), and share one Frame of Reference.
-2. **Final regeneration of every series, from one clean commit**, so that `SoftwareVersions` names a real
-   commit. The current files carry development hashes.
-   * **Done before the run (2026-12-02):** `MANUFACTURER` is `Imaging Data Commons` in `26` and `34`, and `45`
-     uses `34`'s. Decisions B, C and D are in the code (see "Review of the IDC conversion notes").
-   * **SoftwareVersions is the commit hash** (`git describe --always --dirty`, with no tags in the repository). A
-     release tag can be put on that commit later without changing the DICOM.
-   * **The tree must stay clean during the run.** The validators write their CSVs to a scratch folder, and the
-     CSVs are copied into `reports/` afterwards.
-   * **CT, both grids and both forms, both subjects:**
-     * check that `work/ctdicom/<SUBJ>_{coarse,fine}_ct.nrrd` exist, or run `25` (2–5 min each);
-     * then `26`, `27 --validate`, and `29` in Slicer.
-   * **Colour:** `34`/`35 --validate` for 1101–1106, then `45` for 1107.
-   * **Time:** roughly 40 min for the CT and 75 min for the colour, run in stages. Then refresh the review store
-     if it is still wanted: about 37 GB to upload.
+2. **Final regeneration: done 2026-12-02, from commit `73d0131`.** All 22 series (8 CT, 12 colour, 2 registration
+   objects) were written and validated, with SoftwareVersions `73d0131` and Manufacturer `Imaging Data Commons`.
+   * **Applied:** decisions B, C and D; the `25` grid volumes and the `33`/`41` colour volumes as before.
+   * **How:** in four stages (CT and colour, per subject) by a driver that refused to start on a dirty tree.
+     The validators wrote to a scratch folder, so the tree stayed clean, and their CSVs were then copied into
+     `reports/`. Logs are in `work/final_logs/`.
+   * **Result:** every check passes, with no validator errors (REPORT.md, "Final regeneration").
+   * **A release tag** can be put on `73d0131` without changing the DICOM.
+   * **Not run:** the Slicer checks (`29` for the CT, `36` for the colour). `29` passed on the earlier files of
+     the same geometry, and `36` still needs `--aligned`/`--shifted` support.
 3. **OHIF check**, not done yet: both forms, including MPR. All 16 series are in the review store, with one OHIF
    link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files stay in
    the browser, remains an option for local files.

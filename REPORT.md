@@ -1022,6 +1022,35 @@ done
 .venv/bin/python -I scripts/44_xc_ct_slicer_view.py VHP-M work/ctdicom work/xcct reports /tmp/VHP-M_xc_ct.png
 ```
 
+# Final regeneration (2026-12-02)
+
+Every series was regenerated from one clean commit, `73d0131`, for release. That is 22 series: CT 1001–1004 and
+colour 1101–1106 of both subjects, and the registration objects 1107.
+
+* **What changed from the files before:**
+  * Manufacturer is `Imaging Data Commons`, and SoftwareVersions is `73d0131` on every instance.
+  * The CT's SliceLocation is the NLM image number (decision B).
+  * The colour series have no SliceThickness (C).
+  * VHP-M CT NLM 1260 says it is a copy of 1259 (D).
+  * The UIDs are unchanged, as the UIDs are deterministic.
+* **Inputs, not rerun:** the grid volumes of `25` and the colour volumes of `33`/`41`. Their code is unchanged in
+  effect since they were made.
+* **How:**
+  * four stages, CT and colour per subject;
+  * the driver refused to start on a dirty tree, and the version was the same at the end of every stage;
+  * the validators wrote their CSVs to a scratch folder, which were then copied into `reports/`;
+  * logs are in `work/final_logs/`.
+* **Validation, all passing:**
+  * **CT (`27 --validate`, 8 series):** voxels, geometry and source references, as in "Validation" above.
+    SliceLocation is the NLM number on every slice. The duplicate note is on NLM 1260 of VHP-M only, in both
+    forms. dciodvfy: 0 errors and 0 warnings. dcentvfy with the IDC sources: 0 errors, and the 7 Clinical Trial
+    warnings per instance (`reports/ct_dicom_validation.csv`).
+  * **Colour (`35 --validate`, 12 series):** all checks pass, with no validator errors, and the same warnings as
+    before (`reports/xc_dicom_validation_*.csv`).
+  * **Registration objects (`45 --validate`, 2):** all checks pass, with no validator errors.
+* **Time:** CT 14 min (M) and 17 min (F); colour 29 min (M) and 22 min (F).
+* **Not rerun on these files:** the Slicer checks (`29`, `36`).
+
 # Review copy in Google Cloud (2026-12)
 
 All 16 series are in a Google Cloud Healthcare DICOM store for review, as written by 2026-11-30, before the final
