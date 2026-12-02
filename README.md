@@ -7,9 +7,6 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
 * **Whole-body CT** of the female and the male subject. Each subject was scanned in 2–3 pieces, and IDC holds each
   piece as a separate series. Here the pieces are stitched into one volume and written as DICOM CT, both as
   single-frame CT Image and as one Enhanced CT (multi-frame) instance.
-* **Segmentations**, to be encoded as DICOM SEG on that CT:
-  * 142–143 bones per subject from [BoneHub/visible-human-3d-models](https://huggingface.co/datasets/BoneHub/visible-human-3d-models);
-  * the lower-limb musculoskeletal labels of the University of Denver (Andreassen et al. 2023, *Sci Data*).
 * **Colour cryosection volumes** of both subjects at 1 mm, made from the IDC full-colour cryosection photographs
   (3 × 3 block mean; VHP-F's three photos per mm averaged), written as Secondary Capture DICOM, both single-frame
   and multi-frame True Color, in the cryosection study and Frame of Reference of the source photographs.
@@ -19,15 +16,25 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
   A third version is the realigned one shifted as a whole by one translation, so that it lies near the CT of
   the same subject for viewing the two together. It is rough. It has its own Frame of Reference, and a Spatial
   Registration object records how it, and the realigned series, relate to the CT.
-* **Postponed:** the University of Denver cryosection volume, with the musculoskeletal labels on it.
-* **Future:** the VOXEL-MAN Segmented Internal Organs of the Visible Human Male
-  ([doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019)) as DICOM segmentations (PLAN.md).
 
-**Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated on two
-in-plane grids, both of which will be released. The colour cryosection volumes, as acquired, realigned, and
-shifted to the CT, are converted and validated, and all three will be released; viewer checks remain. A final regeneration of every series, from
-a tagged commit, comes before release. See [PLAN.md](PLAN.md) for the status and next steps, and
-[REPORT.md](REPORT.md) for methods, findings and measurements.
+Planned, not yet done (see [PLAN.md](PLAN.md)):
+
+* **Segmentations as DICOM SEG on the CT:**
+  * 142–143 bones per subject from [BoneHub/visible-human-3d-models](https://huggingface.co/datasets/BoneHub/visible-human-3d-models);
+  * the lower-limb musculoskeletal labels of the University of Denver (Andreassen et al. 2023, *Sci Data*). These
+    first need the cryosection–CT registration, which is postponed.
+* **The University of Denver cryosection volume**, with the musculoskeletal labels on it (postponed).
+* **The VOXEL-MAN Segmented Internal Organs** of the Visible Human Male
+  ([doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019)), as DICOM segmentations.
+
+**Status:** work in progress; nothing is published yet.
+* **Final regeneration:** all 22 series were regenerated from commit `73d0131` and validated on 2026-12-02:
+  * the whole-body CT on two in-plane grids, both of which will be released;
+  * the colour cryosection volumes as acquired, realigned, and shifted to the CT, all of which will be released;
+  * the registration objects.
+* **Review:** the series are staged for review. The OHIF check remains.
+* **More:** [PLAN.md](PLAN.md) has the status and next steps, and [REPORT.md](REPORT.md) the methods, findings and
+  measurements.
 
 The derived dataset will be published on Zenodo under the concept DOI
 [10.5281/zenodo.24544425](https://doi.org/10.5281/zenodo.24544425) (reserved, not yet resolving). It will then
