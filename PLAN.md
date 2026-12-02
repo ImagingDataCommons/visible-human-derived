@@ -30,6 +30,7 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M and VHP-F are mapped exactly; the VHP-F lower legs were resolved on 2026-11-30 by `39`: DU rotated that block by 1.56°. See "Cryosection-first", B |
 | Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
 | Realigned colour cryosections, new series 1103/1104 (`37`–`42`, `34`/`35 --aligned`) | **converted and validated (2026-11-30)**. Viewer checks and the final regeneration remain. Piecewise rigid: DU's VHP-F block transforms where DU has them, estimates from clean slices elsewhere. See "Realigned colour series" and REPORT.md "Realigned colour cryosections" |
+| Review staging: all 16 series in a Google Cloud DICOM store, a public DICOMweb proxy, OHIF links and a review page (`review/`) | **set up 2026-12-01**. The review itself is pending. Every resource is listed in "Review staging" below |
 
 **Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
 segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
@@ -48,8 +49,9 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * For the fine grid, check that `work/ctdicom/<SUBJ>_fine_ct.nrrd` exists, or run `25` first (about 2–5 min).
    * Then run `26` sf and mf, `27 --validate`, and `29` in Slicer.
    * When this repository has its public URL, set `MANUFACTURER` in `26_ct_to_dicom.py` to it.
-3. **OHIF check**, not done yet: both forms, including MPR. Use https://viewer.ohif.org/local (files stay in the
-   browser). Uploading to a test DICOMweb store for the IDC viewer is a separate decision.
+3. **OHIF check**, not done yet: both forms, including MPR. All 16 series are in the review store, with one OHIF
+   link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files stay in
+   the browser, remains an option for local files.
 4. **Values to review once more before publishing:**
    * Manufacturer and model: Manufacturer is now `visible-human-derived`; set it to the repository URL once
      that exists;
@@ -119,6 +121,77 @@ the first release is a downsampled colour volume per subject, made from the IDC 
 * **Slicer checks:** `29_slicer_check.py` drives a running Slicer through the slicer-skill MCP server. The user
   starts that server in Slicer; never take over a Slicer session without asking. The script imports series
   into Slicer's current DICOM database by reference, and removes the volumes it loads.
+
+## Review staging (2026-12-01)
+
+All 16 series as written by 2026-11-30, before the final regeneration, are in a Google Cloud DICOM store for
+review: CT 1001–1004 and colour 1101–1104 of both subjects, 29.7 GB. Everything is in project `idc-external-031`,
+region `us-central1`. REPORT.md, "Review copy in Google Cloud", has the same locations with who can read each,
+the checks, the retrieval speed, the viewer findings and the setup commands. This section adds what is needed to
+operate it.
+
+### Where everything is
+
+| Resource | Location | Notes |
+|---|---|---|
+| Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd | Shared with anyone who has the link. Source: `review/index.html` |
+| DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | `roles/healthcare.dicomViewer` for `allAuthenticatedUsers` (user, 2026-12-01) and for the proxy's service account |
+| Healthcare dataset | `visible-human-derived` | Holds only this store |
+| Staging bucket | `gs://visible-human-derived-review` | The files the store was imported from: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/` and `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned>/`. The Healthcare service agent `service-293449031882@gcp-sa-healthcare.iam.gserviceaccount.com` has `roles/storage.objectViewer` on it |
+| Public DICOMweb root | https://us-central1-idc-external-031.cloudfunctions.net/visible_human_derived_proxy | Read-only, no sign-in, CORS open. Cloud Run function `visible_human_derived_proxy` (Cloud Run service `visible-human-derived-proxy`), deployed with `deploy.sh` of `~/github/gcp-dicomweb-proxy` |
+| Proxy service account | `dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com` | Can only read the store |
+| OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
+| Upload script | `review/upload_import.sh` | Uploads series folders to the bucket and imports each into the store |
+
+The four studies are the IDC studies the series belong to:
+* VHP-F CT `1.3.6.1.4.1.5962.1.2.370.1672334394.26545`;
+* VHP-M CT `1.3.6.1.4.1.5962.1.2.32.1672334394.26545`;
+* VHP-F colour `1.3.6.1.4.1.5962.1.2.0.1677425356.1733`;
+* VHP-M colour `1.3.6.1.4.1.5962.1.2.0.1672334394.26545`.
+
+The store holds only the derived series, not IDC's.
+
+### Notes
+
+* **Proxy timeout:** 3600 s, not `deploy.sh`'s 300 s.
+  * Whole-series retrieval runs at about 4 MB/s, from the store directly as well, so a 3.4 GB fine series or
+    multi-frame file takes about 15 minutes.
+  * It was set with
+    `gcloud run services update visible-human-derived-proxy --region us-central1 --project idc-external-031 --timeout 3600`.
+  * Re-running `deploy.sh` resets it to 300 s; run the update again afterwards.
+* **Public means public:** anyone with the proxy URL can read the store, and `idc-external-031` pays the egress.
+* **SlicerRAD-IDC cannot show these series.** It reads image series only from IDC's S3 buckets (`?dicomweb=`
+  adds SEGs only), has no RGB path, and holds the whole volume as a float32 GPU texture.
+  * The user decided on 2026-12-01: no viewer changes for now. OHIF is the viewer for the store's series.
+  * The SlicerRAD-IDC links on the page (https://fedorov.github.io/SlicerRAD-IDC/) open the IDC source CT of each
+    study.
+* **Checked on 2026-12-01:** see REPORT.md, "Review copy in Google Cloud". Not done: opening the OHIF links in a
+  browser.
+* **The review page:**
+  * Its series table shows store status from `IN_STORE` in the page script.
+  * To update it, publish `review/index.html` with Claude Code's Artifact tool, passing the page URL above and
+    two figure files: `img/ct-grid-crops-vhp-f.png` from `reports/ct_grid_crops_VHP-F.png`, and
+    `img/xc-realign-detail-vhp-m.png` from `reports/xc_realign_detail_VHP-M.png`.
+
+### After the final regeneration
+
+The regenerated files keep their UIDs, and the store keeps instances by UID. So either delete the old series
+first (DICOMweb `DELETE .../dicomWeb/studies/<study>/series/<series>` with an access token), or import into a new
+store and redeploy the proxy for it. Then run, for example:
+```
+review/upload_import.sh work/ctdicom/VHP-F/coarse/sf:ct/VHP-F/coarse work/xcdicom/VHP-M/sf_aligned:xc/VHP-M
+```
+Throughput on 2026-12-01: 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files.
+
+### To remove it all
+
+```
+gcloud functions delete visible_human_derived_proxy --region us-central1 --project idc-external-031
+gcloud iam service-accounts delete dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com --project idc-external-031
+gcloud healthcare datasets delete visible-human-derived --location us-central1 --project idc-external-031
+gcloud storage rm -r gs://visible-human-derived-review
+```
+The review page is deleted separately, from claude.ai.
 
 ## Whole-body CT as DICOM (since 2026-11-25)
 

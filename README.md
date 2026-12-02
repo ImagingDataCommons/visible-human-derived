@@ -51,6 +51,7 @@ the data above, and `data/ct_headers.pkl` holds the DICOM header values of the I
 | `scripts/37`–`42` | Realigning the colour cryosections: neighbour shifts, first pass, DU's VHP-F block transforms, event transforms from clean slices, resampling, figures |
 | `scripts/vhp.py` | Shared helpers: series list, stitch geometry, dataset DOI, Clinical Trial attributes |
 | `reports/` | QC tables (CSV) and figures |
+| `review/` | The review page of the staged series, and the script that filled the review DICOM store (PLAN.md, "Review staging") |
 | `PLAN.md`, `REPORT.md` | Plan and status; methods and results |
 | `work/` | Local data and outputs, not in git (about 51 GB) |
 

@@ -750,3 +750,89 @@ done
 ```
 `38_xc_align.py` was a first pass whose block-boundary fits failed, because it used frosted and stained
 slices. It is kept for the record; the series do not use it.
+
+# Review copy in Google Cloud (2026-12)
+
+All 16 series are in a Google Cloud Healthcare DICOM store for review, as written by 2026-11-30, before the final
+regeneration: CT 1001–1004 and colour 1101–1104 of both subjects, 29.7 GB. They are a review copy, not the
+release, which will be on Zenodo and in IDC. Manufacturer and SoftwareVersions in these files are not final;
+the UIDs are.
+
+## Where the data are
+
+Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
+
+| What | Location | Who can read it |
+|---|---|---|
+| Public DICOMweb root (read-only proxy) | https://us-central1-idc-external-031.cloudfunctions.net/visible_human_derived_proxy | Anyone, no sign-in |
+| DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | Any signed-in Google account (`allAuthenticatedUsers` has `roles/healthcare.dicomViewer`) |
+| The store's own DICOMweb root | https://healthcare.googleapis.com/v1/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/dicomWeb | Same as the store, with a Google access token |
+| OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
+| Staging bucket, the files the store was imported from | `gs://visible-human-derived-review`: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/`, `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned>/` | Members of `idc-external-031` only |
+| Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd (source `review/index.html`) | Anyone with the link |
+
+* **Studies:** the series are in the IDC studies of their sources. The store holds only the derived series.
+  * VHP-F CT `1.3.6.1.4.1.5962.1.2.370.1672334394.26545`;
+  * VHP-M CT `1.3.6.1.4.1.5962.1.2.32.1672334394.26545`;
+  * VHP-F colour `1.3.6.1.4.1.5962.1.2.0.1677425356.1733`;
+  * VHP-M colour `1.3.6.1.4.1.5962.1.2.0.1672334394.26545`.
+* **The proxy:** [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy), a Cloud Run
+  function. It forwards GET and HEAD with CORS, refuses writes, and runs as a service account that can only read
+  this store.
+
+## Checks (2026-12-01)
+
+* **Completeness, through the proxy:**
+  * every single-frame series has its full instance count: 1734 (VHP-F CT), 1877 (VHP-M CT), 1730 (VHP-F colour),
+    1878 (VHP-M colour);
+  * every multi-frame series is one instance with that many frames.
+* **The proxy:** its smoke test passes. Metadata and the Part-10 file of an instance are byte-identical to what
+  the store returns, and writes and paths outside the store are refused.
+* **Frames:** frame 900 of VHP-M 1004 (fine Enhanced CT) and of VHP-M 1104 (realigned colour) each come back in
+  under 1 s, at 929 × 984 × 2 and 680 × 405 × 3 bytes plus the multipart framing.
+* **Access:** a service account from another project, with no role on `idc-external-031`, reads the store
+  directly.
+* **Not done:** opening the series in OHIF.
+
+## Retrieval speed
+
+* **Whole series:** a whole-series retrieval runs at about 4 MB/s. VHP-M 1001 (1.09 GB) took 263 s through the
+  proxy. A 30 s sample from the store directly, with a token, was no faster (0.95 MB/s), so the limit is the
+  Healthcare API's series retrieval, not the proxy.
+* **Timeout:** a fine series or a fine multi-frame file (3.4 GB) therefore takes about 15 minutes. The proxy's
+  timeout was raised from 300 s to 3600 s, the Cloud Run maximum, so such requests are not cut off.
+* **Frames:** one at a time, as OHIF requests them, they are fast (above).
+
+## Viewers
+
+* **OHIF** reads the store directly and shows every series, colour and multi-frame included.
+* **SlicerRAD-IDC** cannot show these series:
+  * it reads image series only from IDC's S3 buckets, and its `?dicomweb=` parameter adds only SEGs;
+  * it has no RGB volume path;
+  * it holds the whole volume as a float32 GPU texture: 2.2 GB for the coarse CT, 6.9 GB for the fine, against
+    its own budget of 0.75 GB.
+
+  Its links on the review page open the IDC source CT of each study instead.
+
+## Reproduce
+
+```
+P=idc-external-031; L=us-central1
+STORE=projects/$P/locations/$L/datasets/visible-human-derived/dicomStores/review-2026-12
+gcloud storage buckets create gs://visible-human-derived-review --project $P --location $L --uniform-bucket-level-access
+gcloud healthcare datasets create visible-human-derived --project $P --location $L
+gcloud healthcare dicom-stores create review-2026-12 --dataset visible-human-derived --project $P --location $L
+gcloud storage buckets add-iam-policy-binding gs://visible-human-derived-review --role roles/storage.objectViewer \
+    --member serviceAccount:service-$(gcloud projects describe $P --format='value(projectNumber)')@gcp-sa-healthcare.iam.gserviceaccount.com
+for s in VHP-F VHP-M; do                       # upload each folder, then import it into the store
+  review/upload_import.sh work/ctdicom/$s/coarse/sf:ct/$s/coarse work/ctdicom/$s/coarse/mf:ct/$s/coarse \
+    work/ctdicom/$s/fine/sf:ct/$s/fine work/ctdicom/$s/fine/mf:ct/$s/fine \
+    work/xcdicom/$s/sf:xc/$s work/xcdicom/$s/mf:xc/$s work/xcdicom/$s/sf_aligned:xc/$s work/xcdicom/$s/mf_aligned:xc/$s
+done
+~/github/gcp-dicomweb-proxy/deploy.sh $P visible_human_derived_proxy $STORE   # public, read-only
+gcloud run services update visible-human-derived-proxy --region $L --project $P --timeout 3600
+gcloud healthcare dicom-stores add-iam-policy-binding review-2026-12 --dataset visible-human-derived \
+    --location $L --project $P --member allAuthenticatedUsers --role roles/healthcare.dicomViewer
+```
+Upload ran at 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files; the whole
+upload and import took about 70 minutes.
