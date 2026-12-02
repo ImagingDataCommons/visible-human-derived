@@ -325,7 +325,8 @@ Run one subject at a time (append `VHP-F` or `VHP-M`): each process holds about 
 
 The stitched whole-body CT of each subject is converted to DICOM in two forms and on two in-plane grids, so that
 it can be published in IDC and segmentations can reference it. Scripts `25`–`28`; outputs in `work/ctdicom/`
-(not in git); reports in `reports/ct_*`. The choice between the two grids is still open (see the comparison below).
+(not in git); reports in `reports/ct_*`. Both grids are kept for release (user, 2026-12-02), after the comparison
+below.
 
 ## What is produced
 
@@ -485,6 +486,9 @@ in `reports/ct_grid_crops_{VHP-F,VHP-M}.png`.
 * **Fine grid:** it copies the heads exactly. Elsewhere it is an upsample, so its round-trip error is blur from
   interpolating twice, not lost detail.
 * **Size:** the fine grid is 3.7× larger, 3.2 GB per form instead of 0.9–1.0 GB.
+* **Decision (user, 2026-12-02): both grids are released.** They complement each other: coarse is exact where
+  the source is 0.9375 mm (most of the trunk), fine where it is finest (the heads). They share one Frame of
+  Reference, so a segmentation that references one grid lies in the same patient space as the other.
 
 ## Reproduce
 

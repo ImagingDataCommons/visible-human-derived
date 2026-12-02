@@ -23,9 +23,10 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
 * **Future:** the VOXEL-MAN Segmented Internal Organs of the Visible Human Male
   ([doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019)) as DICOM segmentations (PLAN.md).
 
-**Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated, and the
-choice between two in-plane grids is open. The colour cryosection volumes, as acquired and realigned, are converted and
-validated; viewer checks remain. See [PLAN.md](PLAN.md) for the status and next steps, and
+**Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated on two
+in-plane grids, both of which will be released. The colour cryosection volumes, as acquired, realigned, and
+shifted to the CT, are converted and validated; viewer checks remain. A final regeneration of every series, from
+a tagged commit, comes before release. See [PLAN.md](PLAN.md) for the status and next steps, and
 [REPORT.md](REPORT.md) for methods, findings and measurements.
 
 The derived dataset will be published on Zenodo under the concept DOI

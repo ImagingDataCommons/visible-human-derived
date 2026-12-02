@@ -30,7 +30,7 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | DU musculoskeletal labels: fetched, merged, coded, verified on the cryosection lattice (`14`–`17`) | done |
 | DU labels → CT registration (`18`, `22`–`24`) | **paused**. The per-part label fit is best so far (Dice median 0.91 F / 0.93 M), but it still needs a label-free check |
 | DU labels on the CT grids and their DICOM SEG inputs (`19`–`21`) | outputs are stale; regenerate after the registration is settled |
-| Whole-body CT as DICOM: single-frame CT and Enhanced CT, coarse and fine grids (`25`–`29`) | **converted and validated; grid choice open** |
+| Whole-body CT as DICOM: single-frame CT and Enhanced CT, coarse and fine grids (`25`–`29`) | **converted and validated; both grids are kept** (user, 2026-12-02); final regeneration pending |
 | IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M and VHP-F are mapped exactly; the VHP-F lower legs were resolved on 2026-11-30 by `39`: DU rotated that block by 1.56°. See "Cryosection-first", B |
 | Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
 | Realigned colour cryosections, new series 1103/1104 (`37`–`42`, `34`/`35 --aligned`) | **converted and validated (2026-11-30)**. Viewer checks and the final regeneration remain. Piecewise rigid: DU's VHP-F block transforms where DU has them, estimates from clean slices elsewhere. See "Realigned colour series" and REPORT.md "Realigned colour cryosections" |
@@ -44,16 +44,20 @@ the first release is a downsampled colour volume per subject, made from the IDC 
 
 ### Next steps, in order
 
-1. **Choose the CT grid**, coarse (0.9375 mm) or fine (finest native spacing). The evidence is in REPORT.md,
-   "Coarse or fine grid", and in `reports/ct_grid_crops_{VHP-F,VHP-M}.png`.
-   * Coarse copies the trunk exactly (86 % of VHP-M slices, 50 % of VHP-F). It blurs the heads, and the VHP-F legs
-     where the DU labels are.
-   * Fine copies the heads exactly. It is 3.7× larger (3.2 GB per form) and blurs the native-0.9375 slices slightly.
-2. **Delete the other grid's DICOM, commit, and regenerate the chosen grid**, so that `SoftwareVersions` names a
-   real commit. The current files say `3e815a6-dirty`, a hash from the old repository.
-   * For the fine grid, check that `work/ctdicom/<SUBJ>_fine_ct.nrrd` exists, or run `25` first (about 2–5 min).
-   * Then run `26` sf and mf, `27 --validate`, and `29` in Slicer.
-   * Set `MANUFACTURER` in `26` and `34` to `Imaging Data Commons` first (see 4).
+1. **CT grid: both are kept** (user, 2026-12-02).
+   * Coarse, 0.9375 mm (series 1001/1002), copies the trunk exactly: 86 % of VHP-M slices, 50 % of VHP-F.
+   * Fine, the finest native spacing (series 1003/1004), copies the heads exactly.
+   * The two complement each other (REPORT.md, "Coarse or fine grid"), and share one Frame of Reference.
+2. **Final regeneration of every series, from a tagged commit**, so that `SoftwareVersions` names a real commit.
+   The current files carry development hashes.
+   * **Set first:** `MANUFACTURER` = `Imaging Data Commons` in `26`, `34` and `45` (see 4). Decisions B, C and D
+     are already in the code (see "Review of the IDC conversion notes").
+   * **CT, both grids and both forms, both subjects:**
+     * check that `work/ctdicom/<SUBJ>_{coarse,fine}_ct.nrrd` exist, or run `25` (2–5 min each);
+     * then `26`, `27 --validate`, and `29` in Slicer.
+   * **Colour:** `34`/`35 --validate` for 1101–1106, then `45` for 1107.
+   * **Time:** roughly 40 min for the CT and 75 min for the colour, run in stages. Then refresh the review store
+     if it is still wanted: about 37 GB to upload.
 3. **OHIF check**, not done yet: both forms, including MPR. All 16 series are in the review store, with one OHIF
    link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files stay in
    the browser, remains an option for local files.
@@ -65,7 +69,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * the UID root, which is pydicom's `1.2.826.0.1.3680043.8.498`;
    * the Clinical Trial Subject values (sponsor, protocol ID and name);
    * PatientPosition HFS.
-5. **Colour cryosections as DICOM** (sections below), independent of the CT grid choice.
+5. **Colour cryosections as DICOM** (sections below), independent of the CT grids.
    * As acquired (1101/1102) and realigned (1103/1104): checks in 3D Slicer (`36_xc_slicer_check.py`, after the
      user starts the MCP server) and in OHIF. `36` needs `--aligned` support for 1103/1104.
    * Before publishing, review:
@@ -76,7 +80,9 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      * whether to do anything about the three photo-number cards in every VHP-F slice (REPORT.md, "What is
        produced"): cosmetic; the options are one photo per mm or masking the card.
    * Add 1105–1107 to the review store and page (PLAN "Review staging"), if wanted.
-6. **SEGs on the chosen grid:**
+6. **SEGs on the CT grids:**
+   * With both grids kept, ask whether a SEG goes on one grid or on both. All four CT series share one Frame of
+     Reference, so a SEG on either grid overlays both.
    * BoneHub bones: `work/bones/<SUBJ>_bones_idc.seg.nrrd` is already on the coarse grid. For the fine grid, map
      the labels again as `12_seg_to_idc_grid.py` does.
    * Whether BoneHub SEGs go into the first release was not discussed on 2026-11-28; ask.
@@ -326,7 +332,7 @@ The stitched CT exists only as NIfTI. IDC publication, and SEGs that reference i
     come from 2–3 series, so the conversion source could only be our own single-frame series.
 * **Study:** the study of the first head-first series (VHP-F `…1.2.370…`, VHP-M `…1.2.32…`), with new
   series UIDs. Each subject gets one **new** Frame of Reference, shared by both grids, both forms and the SEGs later.
-* **Grids:** both are built, and one is chosen after evaluation:
+* **Grids:** both are built and, after evaluation, both are kept (user, 2026-12-02):
   * coarse: 0.9375 mm, the 04 stitch geometry;
   * finest per subject: F 0.488281, M 0.527344 mm.
 
