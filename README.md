@@ -129,8 +129,11 @@ a time: some steps need 9–14 GB of memory.
 
 * CT Image (single-frame) and Enhanced CT (multi-frame), in the study of the first head-first IDC series, with
   a new Frame of Reference per subject.
-* Each slice or frame references the IDC CT instance it was made from (Source Image Sequence, or the Derivation
-  Image functional group). Slices whose native pixel spacing equals the grid's are copied without interpolation.
+* Each single-frame slice references the IDC CT instance it was made from (Source Image Sequence). In the Enhanced
+  CT, Frame Label names each frame's NLM image, and Source Image Evidence Sequence lists all the source instances;
+  the Derivation Image group is shared by all frames, which keeps the per-frame groups small enough for Google
+  Cloud Healthcare's DICOMweb metadata. Slices whose native pixel spacing equals the grid's are copied without
+  interpolation.
 * The dataset DOI is in `OtherClinicalTrialProtocolIDsSequence`, as IDC does for derived datasets.
 * Validated with dicom3tools (`dciodvfy`, and `dcentvfy` together with the IDC sources), and read back voxel for
   voxel with SimpleITK, highdicom and 3D Slicer.
@@ -152,11 +155,14 @@ coordinates, px are (row, column) pixels.
     and relative to the first series in pixels, and t in mm, with p_series = p_wholebody + t. `48` checks t against
     series 1001 and the positions of the IDC source instances.
   * DICOM: series 1001–1004 are in the patient coordinates of the first IDC series, in a new Frame of Reference.
-    Each slice or frame references the IDC instance it was made from.
+    Each single-frame slice references the IDC instance it was made from. The Enhanced CT names each frame's NLM
+    image in Frame Label; its source is that of the single-frame slice at the same position.
 * **In-plane resampling** (`25`), from the pixel spacing of each source series to that of the grid:
   * `reports/ct_grid_build.csv`: for each subject, grid and source pixel spacing, the scale factor, the sigma of the
     Gaussian smoothing applied before reducing, and whether the slices are copied exactly.
-  * DICOM: DerivationDescription and ImageComments of each slice state the source and target spacing.
+  * DICOM: DerivationDescription and ImageComments of each single-frame slice state the source and target spacing.
+    The Enhanced CT's shared DerivationDescription gives the spacings once for the series, and Frame Type value 4
+    of each frame says whether it was copied (NONE) or resampled (RESAMPLED).
 
 **Colour cryosections (series 1101–1107)**
 
