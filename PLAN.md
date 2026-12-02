@@ -121,7 +121,14 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      * **Also useful:** their aligned cryosection–CT pairs could check our rough CT shift over the VHP-M torso.
 8. **Publication** (the CT and the downsampled colour cryosections together):
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
-   * IDC submission.
+   * IDC submission: ImagingDataCommons/idc-comet#83 (2026-12-02), against `release/v26`. It adds the
+     analysis result `visible_human_derived` (`collections/analysis/visible_human_derived.yaml`).
+     * The submitter manifest is at `gs://visible-human-derived-review/visible_human_derived-v26.csv`
+       (18058 additions), written by `47`.
+     * ETL needs read access to that bucket, or the folder copied into `idc-converted-data`.
+     * To confirm in the PR: id, name and title; licence (NLM Terms for now); Zenodo creators and
+       citation; the deposit's record ID and version DOI. Deposit 24544426 exists but is not readable
+       with the available Zenodo token.
    * Release this repository, `visible-human-derived`, together with the data.
 9. **Smaller items:**
    * `data/ct_headers.pkl` is a pandas pickle. For a public repository, CSV or Parquet is safer, because

@@ -1051,6 +1051,37 @@ colour 1101–1106 of both subjects, and the registration objects 1107.
 * **Time:** CT 14 min (M) and 17 min (F); colour 29 min (M) and 37 min (F).
 * **Not rerun on these files:** the Slicer checks (`29`, `36`).
 
+# IDC submission (2026-12-02)
+
+The 22 series are submitted to IDC as a new analysis result, `visible_human_derived`, in
+ImagingDataCommons/idc-comet#83 against `release/v26`.
+
+* **Submitter manifest** (`47_submitter_manifest.py`):
+  * `gs://visible-human-derived-review/visible_human_derived-v26.csv`, MD5
+    `bfa02b4f0b951442528f309153fe3332`;
+  * one row per instance, 18058 additions, following idc-comet's `docs/submitter-manifest.md`:
+    the analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the path
+    relative to the manifest, and the file's MD5.
+  * The script checks that every instance carries the DOI and that no SOPInstanceUID repeats. With
+    `--bucket-md5` it also checks that every file is in the bucket with the same MD5, and that the
+    bucket holds no other DICOM object.
+* **idc-comet's validator** (`validate_submitter_manifest.py --check-gcs`) passes: the manifest's hash
+  matches, and every referenced file exists.
+* **Composite objects:**
+  * The 10 multi-frame files had been uploaded in parallel pieces, as composite objects, which GCS
+    stores without an MD5.
+  * They were uploaded again as single objects, so that every object carries the MD5 the manifest
+    declares.
+* **Staging:** the bucket is in `idc-external-031`. ETL needs read access to it, or the folder can be
+  copied into `idc-converted-data` unchanged, since the manifest's paths are relative.
+
+```
+gcloud storage objects list "gs://visible-human-derived-review/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
+.venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom gs://visible-human-derived-review \
+    work/submitter/visible_human_derived-v26.csv --bucket-md5 work/submitter_bucket_md5.txt
+gcloud storage cp work/submitter/visible_human_derived-v26.csv gs://visible-human-derived-review/
+```
+
 # Review copy in Google Cloud (2026-12)
 
 All 22 final series are in a Google Cloud Healthcare DICOM store for review, 35.7 GB: CT 1001–1004 and colour
