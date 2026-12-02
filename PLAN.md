@@ -57,12 +57,23 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      The validators wrote to a scratch folder, so the tree stayed clean, and their CSVs were then copied into
      `reports/`. Logs are in `work/final_logs/`.
    * **Result:** every check passes, with no validator errors (REPORT.md, "Final regeneration").
-   * **A release tag** can be put on `73d0131` without changing the DICOM.
+   * **Enhanced CT replaced, 2026-12-02:**
+     * The four Enhanced CT files (1002/1004) were regenerated from `e43bd2a`, with new UIDs.
+     * Their per-frame Derivation Image made the per-frame groups 1.7–1.9 MiB. Google's DICOMweb metadata drops
+       sequences over ~1 MiB, so OHIF found no frame positions.
+     * Derivation Image is now shared, and each frame has Frame Label `NLM image <n>`. `27` passes on all four,
+       and checks every sequence is under 0.9 MiB.
+     * Logs are in `work/final_logs_e43bd2a/`. REPORT.md, "Enhanced CT and Google's DICOMweb metadata limit".
+   * **A release tag** goes on `e43bd2a` or later. It reproduces every file except the SoftwareVersions value
+     (`73d0131`) of the 18 unchanged series.
    * **Not run:** the Slicer checks (`29` for the CT, `36` for the colour). `29` passed on the earlier files of
      the same geometry, and `36` still needs `--aligned`/`--shifted` support.
-3. **OHIF check**, not done yet: both forms, including MPR. All 22 final series are in the review store, with one OHIF
-   link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files stay in
-   the browser, remains an option for local files.
+3. **OHIF check**, started 2026-12-02: both forms, including MPR. All 22 final series are in the review store, with
+   one OHIF link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files
+   stay in the browser, remains an option for local files.
+   * **Found and fixed:** 1002/1004 showed as "not a reconstructable 3D volume", because the store's metadata
+     lacked their per-frame groups. They have been replaced (step 2), and the store now returns those groups.
+   * **Still to do:** look at the replaced 1002/1004 in OHIF, including MPR, and at the other series.
 4. **Values to review once more before publishing:**
    * Manufacturer: **`Imaging Data Commons`** (user, 2026-12-01), in `MANUFACTURER` of `26` and `34`, at the
      final regeneration. The written files say `idc-investigations` (coarse CT) or `visible-human-dicom`. The
@@ -273,6 +284,10 @@ region `us-central1`.
   * The 16 series first staged on 2026-12-01 were deleted by DICOMweb DELETE. Each is a long-running operation,
     and the UIDs were unchanged.
   * Then all 22 folders were uploaded and imported (`review/upload_import.sh`).
+* **Enhanced CT replaced later on 2026-12-02:**
+  * the four files of `e43bd2a` (new UIDs) were uploaded over the old ones in the bucket and imported;
+  * the old 1002/1004 series were then deleted from the store by DICOMweb DELETE;
+  * the store's metadata of each new file has its per-frame groups.
 * **Checked through the proxy:** the store holds exactly the 22 series, with full instance and frame counts, all
   stamped `73d0131` and `Imaging Data Commons`.
 * **Checked against the local files:** every bucket folder is identical in object count and bytes, with no extra

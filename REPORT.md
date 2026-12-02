@@ -419,10 +419,23 @@ Sampling is bilinear, values are rounded to integers, and anything outside the s
 * **Multi-frame:** Enhanced CT Image Storage, one instance.
   * Frame layout: frames are in ascending z (see the Slicer section below), with Stack ID and In-Stack Position
     as dimensions.
-  * Per frame: Plane Position; Derivation Image back to the IDC instance; Frame Type value 4 `NONE` for frames
-    copied exactly and `RESAMPLED` otherwise (image level `MIXED` when both occur).
+  * Per frame:
+    * Plane Position;
+    * Frame Content, whose Frame Label names the NLM image the frame was made from (`NLM image 2734`);
+    * CT Image Frame Type, value 4 `NONE` for frames copied exactly and `RESAMPLED` otherwise (image level
+      `MIXED` when both occur);
+    * CT Exposure and Irradiation Event Identification, which differ between the source series.
   * Shared: Pixel Measures, Plane Orientation, HU rescale, window 40/400, Frame Anatomy (SCT 38266002 *Entire
-    body*), CT Exposure. The sources are listed in `SourceImageEvidenceSequence`.
+    body*), and Derivation Image.
+  * Derivation Image, for all frames:
+    * one Derivation Description, which gives the source spacings once;
+    * (113090, DCM, "Image stitching"), and (113085, DCM, "Spatial resampling") if any frame is resampled;
+    * an empty Source Image Sequence (Type 2).
+  * Sources: all the source instances are listed in `SourceImageEvidenceSequence`. The source of each frame is
+    that of the single-frame slice at the same position (1001 or 1003).
+  * Files before `e43bd2a` had a Derivation Image per frame, with its IDC source instance. That made the
+    per-frame groups too large for Google's DICOMweb metadata, so OHIF could not place the frames ("Enhanced CT
+    and Google's DICOMweb metadata limit", below).
   * Missing: KVP and the kernel. The CT X-Ray Details and CT Reconstruction macros need Type 1C values that the
     1993 headers lack (focal spots, filter material, reconstruction algorithm), so they are left out.
   * Generated: no IrradiationEventUID was recorded in 1993, so one is generated per source series.
@@ -448,7 +461,48 @@ Sampling is bilinear, values are rounded to integers, and anything outside the s
 * Readback, voxel for voxel against the grid volume, with origin, spacing and direction:
   * SimpleITK/GDCM for the single-frame series;
   * highdicom 0.29 `get_volume()` and SimpleITK for the Enhanced CT.
-* Every slice or frame references the IDC SOPInstanceUID listed for its NLM image number.
+* Provenance:
+  * every single-frame slice references the IDC SOPInstanceUID listed for its NLM image number;
+  * every Enhanced CT frame's Frame Label is its NLM image number;
+  * the Enhanced CT's `SourceImageEvidenceSequence` lists exactly the IDC instances of those images;
+  * Derivation Image is only in the shared group.
+* Every top-level sequence is under 0.9 MiB, so that Google's DICOMweb metadata returns it (next section).
+
+## Enhanced CT and Google's DICOMweb metadata limit
+
+OHIF, reading the review store (2026-12-02), flagged the Enhanced CT series 1002 and 1004 of both subjects:
+"Multi frame display sets do not have position information" and "Display set is not a reconstructable 3D
+volume".
+
+* **Cause:**
+  * The store's `/metadata` for these four instances had no Per-frame Functional Groups Sequence (5200,9230).
+    Google's DICOM conformance statement says that sequences with more than about 1 MiB of data are not returned
+    in metadata. The stored file keeps them.
+  * OHIF takes each frame's position from that sequence.
+  * The per-frame groups of the four files were 1.70–1.88 MiB, of which the per-frame Derivation Image was
+    1.0–1.1 MiB: a ~300-character Derivation Description and a source reference in every frame.
+  * The colour multi-frame series, whose per-frame groups hold only Plane Position (0.1 MiB), were returned in
+    full.
+* **Dropping less was not enough:** without the per-frame Derivation Description and the optional CT Exposure, the
+  per-frame groups were still 1.09–1.23 MiB.
+* **Derivation Image is required:** PS3.3 Table A.38-2 requires it "if the image or Frame has been derived from
+  another SOP Instance". Inside it, Source Image Sequence is Type 2, so it may be empty.
+* **Fix (`e43bd2a`):**
+  * Derivation Image moved to the shared group, with an empty Source Image Sequence ("DICOM content" above);
+  * each frame names its source in Frame Label;
+  * `MF_LAYOUT` gives the four files new series and instance UIDs;
+  * `27` fails any top-level sequence over 0.9 MiB.
+* **Checked:** the store's metadata for each new file has the per-frame groups, 1734 (F) or 1877 (M) items, each
+  with Plane Position.
+* **Scope:** this matters beyond the review store. IDC's viewer also reads metadata from Google Healthcare DICOM
+  stores, and the planned SEGs will have large per-frame groups too.
+
+| Series | Frames | Per-frame groups, `73d0131` | Per-frame groups, `e43bd2a` |
+|---|---|---|---|
+| VHP-F 1002 (coarse) | 1734 | 1.70 MiB | 0.71 MiB |
+| VHP-F 1004 (fine) | 1734 | 1.74 MiB | 0.73 MiB |
+| VHP-M 1002 (coarse) | 1877 | 1.74 MiB | 0.77 MiB |
+| VHP-M 1004 (fine) | 1877 | 1.88 MiB | 0.79 MiB |
 
 ## 3D Slicer reads a multi-frame file as if its frames run along the normal
 
@@ -1033,7 +1087,8 @@ Every series was regenerated from one clean commit, `73d0131`, for release. That
 colour 1101–1106 of both subjects, and the registration objects 1107.
 
 * **What changed from the files before:**
-  * Manufacturer is `Imaging Data Commons`, and SoftwareVersions is `73d0131` on every instance.
+  * Manufacturer is `Imaging Data Commons`, and SoftwareVersions is `73d0131` on every instance (the Enhanced CT
+    files were later replaced; see the end of this section).
   * The CT's SliceLocation is the NLM image number (decision B).
   * The colour series have no SliceThickness (C).
   * VHP-M CT NLM 1260 says it is a copy of 1259 (D).
@@ -1055,6 +1110,14 @@ colour 1101–1106 of both subjects, and the registration objects 1107.
   * **Registration objects (`45 --validate`, 2):** all checks pass, with no validator errors.
 * **Time:** CT 14 min (M) and 17 min (F); colour 29 min (M) and 37 min (F).
 * **Not rerun on these files:** the Slicer checks (`29`, `36`).
+* **The four Enhanced CT files, 1002 and 1004, were regenerated later that day from `e43bd2a`:**
+  * Why: the metadata limit ("Enhanced CT and Google's DICOMweb metadata limit").
+  * They have new UIDs and SoftwareVersions `e43bd2a`. The other 18 series are unchanged.
+  * `27 --validate` passes on all four. The validator messages and counts are identical to those of the
+    `73d0131` files, so `reports/ct_dicom_validation.csv` is unchanged.
+  * Time: 1–4 min per file. Logs are in `work/final_logs_e43bd2a/`.
+  * A release tag on `e43bd2a` or later reproduces every file except the SoftwareVersions value of the 18
+    unchanged series.
 
 # IDC submission (2026-12-02)
 
@@ -1098,6 +1161,12 @@ All 22 final series are in a Google Cloud Healthcare DICOM store for review, 35.
 replaced the 16 series first staged on 2026-12-01 from the files written before it; the UIDs are the same. The
 copy is for review, not the release, which will be on Zenodo and in IDC.
 
+* **Enhanced CT replaced (2026-12-02):** the four Enhanced CT series (1002, 1004) are the files of `e43bd2a`,
+  with new UIDs.
+* **How:** each was uploaded over its old file in the bucket and imported. The old series was then deleted from
+  the store by DICOMweb DELETE.
+* **Why:** "Enhanced CT and Google's DICOMweb metadata limit".
+
 ## Where the data are
 
 Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
@@ -1132,7 +1201,11 @@ Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
   under 1 s, at 929 × 984 × 2 and 680 × 405 × 3 bytes plus the multipart framing.
 * **Access:** a service account from another project, with no role on `idc-external-031`, reads the store
   directly.
-* **Not done:** opening the series in OHIF.
+* **OHIF (2026-12-02):**
+  * The first look flagged the Enhanced CT series 1002/1004 as having no frame positions. The store's metadata
+    lacked their per-frame groups ("Enhanced CT and Google's DICOMweb metadata limit").
+  * The replaced files are returned with them.
+  * The rest of the OHIF review, including MPR, is pending.
 
 ## Retrieval speed
 
@@ -1145,7 +1218,9 @@ Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
 
 ## Viewers
 
-* **OHIF** reads the store directly and shows every series, colour and multi-frame included.
+* **OHIF** reads the store directly and shows every series, colour and multi-frame included. It reads frame
+  positions from the store's metadata, so an Enhanced CT shows as a volume only if its per-frame groups are under
+  Google's ~1 MiB metadata limit.
 * **SlicerRAD-IDC** cannot show these series:
   * it reads image series only from IDC's S3 buckets, and its `?dicomweb=` parameter adds only SEGs;
   * it has no RGB volume path;

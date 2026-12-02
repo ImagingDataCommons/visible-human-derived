@@ -86,7 +86,7 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
     <div>
       <h1>Visible Human derived series</h1>
       <p>Twenty-two DICOM series made from the NLM Visible Human data in IDC, in their final form, staged in a review store before release on Zenodo and in IDC. For each subject: whole-body CT stitched from the IDC pieces, on two in-plane grids; 1&nbsp;mm colour cryosection volumes as acquired, realigned, and realigned and shifted to lie near the CT; and a Spatial Registration object relating them. Please look at them in OHIF.</p>
-      <span class="note">Final regeneration, 2 December 2026, software version 73d0131. Not yet released.</span>
+      <span class="note">Final regeneration, 2 December 2026, software version 73d0131; Enhanced CT 1002/1004 replaced the same day (e43bd2a). Not yet released.</span>
     </div>
     <div class="figs">
       <div><b>2</b><span>subjects, VHP-F and VHP-M</span></div>
@@ -126,7 +126,7 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
     <ol class="ask">
       <li><b>CT grid: decided, both are released</b> (2 December 2026). Coarse (0.9375&nbsp;mm, 1001/1002) copies the trunk exactly; fine (finest native spacing, 1003/1004) copies the heads exactly. They complement each other and share one Frame of Reference.</li>
       <li><b>Colour cryosections: decided, all three versions are released</b> (2 December 2026): as acquired (1101/1102), realigned (1103/1104), and realigned and shifted to the CT (1105/1106, with a Spatial Registration object, 1107). The realigned series remove the offsets between blocks and the jumps in the VHP-M neck and thorax. They are estimates: about 1&nbsp;px (1&nbsp;mm) at block boundaries, &plusmn;1&nbsp;px in dy at VHP-M mm 2435, and &plusmn;0.3&deg; of rotation at the neck jumps.</li>
-      <li><b>Header values: set in the final regeneration.</b> Manufacturer <code>Imaging Data Commons</code>; SoftwareVersions <code>73d0131</code>, the commit that wrote every file; on the CT, SliceLocation is the NLM image number, as in IDC's CT; the colour series carry no SliceThickness, as IDC's photographs do not. Still to confirm: SeriesNumber 1001&ndash;1004 (CT) and 1101&ndash;1107 (colour and registration); UID root <code>1.2.826.0.1.3680043.8.498</code> (pydicom); Clinical Trial Subject values (sponsor National Library of Medicine, protocol <code>NLM-Visible-Human-Project</code>); PatientPosition HFS.</li>
+      <li><b>Header values: set in the final regeneration.</b> Manufacturer <code>Imaging Data Commons</code>; SoftwareVersions, the commit that wrote each file: <code>73d0131</code>, and <code>e43bd2a</code> for the Enhanced CT 1002/1004; on the CT, SliceLocation is the NLM image number, as in IDC's CT; the colour series carry no SliceThickness, as IDC's photographs do not. Still to confirm: SeriesNumber 1001&ndash;1004 (CT) and 1101&ndash;1107 (colour and registration); UID root <code>1.2.826.0.1.3680043.8.498</code> (pydicom); Clinical Trial Subject values (sponsor National Library of Medicine, protocol <code>NLM-Visible-Human-Project</code>); PatientPosition HFS.</li>
     </ol>
   </div>
 </section>
@@ -184,7 +184,8 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
       </ul>
       <ul>
         <li><b>3D Slicer:</b> the CT was checked voxel for voxel on the earlier files of the same geometry; the shift of the colour series to the CT was checked by eye (VHP-M close; VHP-F rougher, as expected).</li>
-        <li><b>Not yet checked:</b> any series in OHIF, including MPR. This review is that check.</li>
+        <li><b>Enhanced CT 1002/1004 replaced on 2 December</b> (commit e43bd2a, new UIDs). OHIF showed them as &ldquo;not a reconstructable 3D volume&rdquo;. Google&rsquo;s DICOMweb metadata leaves out sequences over about 1&nbsp;MiB, and their per-frame functional groups were 1.7&ndash;1.9&nbsp;MiB, so OHIF found no frame positions. The new files have the Derivation Image group in the shared group, and each frame names its source NLM image in Frame Label. The per-frame groups are now 0.71&ndash;0.79&nbsp;MiB, and the store returns them. If OHIF still shows the old series, reload the study.</li>
+        <li><b>Not yet checked:</b> the replaced 1002/1004 in OHIF, including MPR, and the other series in OHIF. This review is that check.</li>
       </ul>
     </div>
   </div>
@@ -265,9 +266,9 @@ const IDCV = "https://viewer.imaging.datacommons.cancer.gov/v3/viewer/?StudyInst
 // [subject, modality, study, number, SeriesInstanceUID, rows, cols, slices, multiframe, GB]
 const S = [
 ["VHP-F", "CT", "1.3.6.1.4.1.5962.1.2.370.1672334394.26545", 1001, "1.2.826.0.1.3680043.8.498.73748572699252461065616955592037154470", 516, 518, 1734, false, 0.93],
-["VHP-F", "CT", "1.3.6.1.4.1.5962.1.2.370.1672334394.26545", 1002, "1.2.826.0.1.3680043.8.498.79513107997640398172277565525515939683", 516, 518, 1734, true, 0.93],
+["VHP-F", "CT", "1.3.6.1.4.1.5962.1.2.370.1672334394.26545", 1002, "1.2.826.0.1.3680043.8.498.12569050096721656373745330845219762224", 516, 518, 1734, true, 0.93],
 ["VHP-F", "CT", "1.3.6.1.4.1.5962.1.2.370.1672334394.26545", 1003, "1.2.826.0.1.3680043.8.498.11924008972632610390667401960670139290", 992, 996, 1734, false, 3.43],
-["VHP-F", "CT", "1.3.6.1.4.1.5962.1.2.370.1672334394.26545", 1004, "1.2.826.0.1.3680043.8.498.11910059339528145892594344618295350560", 992, 996, 1734, true, 3.43],
+["VHP-F", "CT", "1.3.6.1.4.1.5962.1.2.370.1672334394.26545", 1004, "1.2.826.0.1.3680043.8.498.11751150253445086544356078032817777115", 992, 996, 1734, true, 3.43],
 ["VHP-F", "XC", "1.3.6.1.4.1.5962.1.2.0.1677425356.1733", 1101, "1.2.826.0.1.3680043.8.498.61803127658321334570879822657962215420", 405, 680, 1730, false, 1.43],
 ["VHP-F", "XC", "1.3.6.1.4.1.5962.1.2.0.1677425356.1733", 1102, "1.2.826.0.1.3680043.8.498.24658881618947221923390312926681356388", 405, 680, 1730, true, 1.43],
 ["VHP-F", "XC", "1.3.6.1.4.1.5962.1.2.0.1677425356.1733", 1103, "1.2.826.0.1.3680043.8.498.15303297147416636284799938430767003815", 405, 680, 1730, false, 1.44],
@@ -276,9 +277,9 @@ const S = [
 ["VHP-F", "XC", "1.3.6.1.4.1.5962.1.2.0.1677425356.1733", 1106, "1.2.826.0.1.3680043.8.498.11434694618855602769733476192682812145", 405, 680, 1730, true, 1.43],
 ["VHP-F", "REG", "1.3.6.1.4.1.5962.1.2.0.1677425356.1733", 1107, "1.2.826.0.1.3680043.8.498.92581850106145559244959339463286487386", 0, 0, 1, false, 0.0],
 ["VHP-M", "CT", "1.3.6.1.4.1.5962.1.2.32.1672334394.26545", 1001, "1.2.826.0.1.3680043.8.498.93819375994520101091299757892432568758", 552, 522, 1877, false, 1.09],
-["VHP-M", "CT", "1.3.6.1.4.1.5962.1.2.32.1672334394.26545", 1002, "1.2.826.0.1.3680043.8.498.69263483745443738349179408945100125091", 552, 522, 1877, true, 1.08],
+["VHP-M", "CT", "1.3.6.1.4.1.5962.1.2.32.1672334394.26545", 1002, "1.2.826.0.1.3680043.8.498.11140205717027419226849376236420106966", 552, 522, 1877, true, 1.08],
 ["VHP-M", "CT", "1.3.6.1.4.1.5962.1.2.32.1672334394.26545", 1003, "1.2.826.0.1.3680043.8.498.10164859018672801577886717887326215870", 984, 929, 1877, false, 3.44],
-["VHP-M", "CT", "1.3.6.1.4.1.5962.1.2.32.1672334394.26545", 1004, "1.2.826.0.1.3680043.8.498.59851162519989512066868883857988774562", 984, 929, 1877, true, 3.43],
+["VHP-M", "CT", "1.3.6.1.4.1.5962.1.2.32.1672334394.26545", 1004, "1.2.826.0.1.3680043.8.498.11868275561995310007146915755658093018", 984, 929, 1877, true, 3.43],
 ["VHP-M", "XC", "1.3.6.1.4.1.5962.1.2.0.1672334394.26545", 1101, "1.2.826.0.1.3680043.8.498.10597573210767822867726905641285110678", 405, 680, 1878, false, 1.56],
 ["VHP-M", "XC", "1.3.6.1.4.1.5962.1.2.0.1672334394.26545", 1102, "1.2.826.0.1.3680043.8.498.88003256772897926636200107528065366341", 405, 680, 1878, true, 1.55],
 ["VHP-M", "XC", "1.3.6.1.4.1.5962.1.2.0.1672334394.26545", 1103, "1.2.826.0.1.3680043.8.498.21694622813017656407852439680474975489", 405, 680, 1878, false, 1.56],
@@ -286,7 +287,8 @@ const S = [
 ["VHP-M", "XC", "1.3.6.1.4.1.5962.1.2.0.1672334394.26545", 1105, "1.2.826.0.1.3680043.8.498.10137962880761195985559590650070960889", 405, 680, 1878, false, 1.56],
 ["VHP-M", "XC", "1.3.6.1.4.1.5962.1.2.0.1672334394.26545", 1106, "1.2.826.0.1.3680043.8.498.88728598800598795566432889672422776237", 405, 680, 1878, true, 1.55],
 ["VHP-M", "REG", "1.3.6.1.4.1.5962.1.2.0.1672334394.26545", 1107, "1.2.826.0.1.3680043.8.498.13268874574609636237466756124853435633", 0, 0, 1, false, 0.0]];
-// Series in the store: all 22 final series, re-imported after the final regeneration (2 December 2026).
+// Series in the store: all 22 final series, re-imported after the final regeneration (2 December 2026);
+// the Enhanced CT 1002/1004 (e43bd2a, new UIDs) replaced the same day.
 const IN_STORE = new Set(S.map(r => r[0] + " " + r[3]));
 const STATUS_TIME = "";
 const XCV = n => n < 1103 ? "as acquired" : n < 1105 ? "realigned" : n < 1107 ? "realigned, shifted to CT" : "registration to CT";
