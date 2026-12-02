@@ -84,7 +84,7 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
   <div class="wrap">
     <div>
       <h1>Visible Human derived series</h1>
-      <p>Sixteen DICOM series made from the NLM Visible Human data in IDC, staged in a review store before release on Zenodo and in IDC. For each subject: whole-body CT stitched from the IDC pieces, on two in-plane grids, and 1&nbsp;mm colour cryosection volumes, as acquired and realigned. Please look at them in OHIF and weigh in on the two open choices below.</p>
+      <p>Sixteen DICOM series made from the NLM Visible Human data in IDC, staged in a review store before release on Zenodo and in IDC. For each subject: whole-body CT stitched from the IDC pieces, on two in-plane grids, and 1&nbsp;mm colour cryosection volumes, as acquired and realigned. Please look at them in OHIF; the choices below are settled except for the header values.</p>
       <span class="note">Review copy, 1 December 2026. Not released: header values may still change.</span>
     </div>
     <div class="figs">
@@ -124,8 +124,8 @@ button.cp{font:600 13px Inter,sans-serif;padding:5px 10px;border-radius:4px;bord
     <h2>Choices before release</h2>
     <ol class="ask">
       <li><b>CT grid: decided, both are released</b> (2 December 2026). Coarse (0.9375&nbsp;mm, 1001/1002) copies the trunk exactly; fine (finest native spacing, 1003/1004) copies the heads exactly. They complement each other and share one Frame of Reference.</li>
-      <li><b>Colour cryosections: as acquired, realigned, or both.</b> The realigned series remove the offsets between blocks and the jumps in the VHP-M neck and thorax. They are estimates: about 1&nbsp;px (1&nbsp;mm) at block boundaries, &plusmn;1&nbsp;px in dy at VHP-M mm 2435, and &plusmn;0.3&deg; of rotation at the neck jumps. Compare 1101 and 1103 in a sagittal reformat.</li>
-      <li><b>Header values.</b> At present Manufacturer is <code>idc-investigations</code> on the coarse CT and <code>visible-human-dicom</code> elsewhere, and SoftwareVersions are development hashes. Both are set at the final regeneration from a tagged commit, and the UIDs stay the same. Also to confirm: SeriesNumber 1001&ndash;1004 (CT) and 1101&ndash;1104 (colour); UID root <code>1.2.826.0.1.3680043.8.498</code> (pydicom); Clinical Trial Subject values (sponsor National Library of Medicine, protocol <code>NLM-Visible-Human-Project</code>); PatientPosition HFS.</li>
+      <li><b>Colour cryosections: decided, all three versions are released</b> (2 December 2026): as acquired (1101/1102), realigned (1103/1104), and realigned and shifted to the CT (1105/1106, with a Spatial Registration object, 1107; not yet in this store). The realigned series remove the offsets between blocks and the jumps in the VHP-M neck and thorax. They are estimates: about 1&nbsp;px (1&nbsp;mm) at block boundaries, &plusmn;1&nbsp;px in dy at VHP-M mm 2435, and &plusmn;0.3&deg; of rotation at the neck jumps.</li>
+      <li><b>Header values.</b> At present Manufacturer is <code>idc-investigations</code> on the coarse CT and <code>visible-human-dicom</code> elsewhere, and SoftwareVersions are development hashes. At the final regeneration, from a tagged commit, Manufacturer becomes <code>Imaging Data Commons</code> (decided) and SoftwareVersions names that commit; the UIDs stay the same. Also to confirm: SeriesNumber 1001&ndash;1004 (CT) and 1101&ndash;1104 (colour); UID root <code>1.2.826.0.1.3680043.8.498</code> (pydicom); Clinical Trial Subject values (sponsor National Library of Medicine, protocol <code>NLM-Visible-Human-Project</code>); PatientPosition HFS.</li>
     </ol>
   </div>
 </section>

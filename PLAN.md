@@ -70,10 +70,11 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * the Clinical Trial Subject values (sponsor, protocol ID and name);
    * PatientPosition HFS.
 5. **Colour cryosections as DICOM** (sections below), independent of the CT grids.
-   * As acquired (1101/1102) and realigned (1103/1104): checks in 3D Slicer (`36_xc_slicer_check.py`, after the
-     user starts the MCP server) and in OHIF. `36` needs `--aligned` support for 1103/1104.
+   * **All three versions are released** (user, 2026-12-02): as acquired (1101/1102), realigned (1103/1104), and
+     realigned and shifted to the CT (1105/1106), with the Spatial Registration object (1107).
+   * Checks in 3D Slicer (`36_xc_slicer_check.py`, after the user starts the MCP server) and in OHIF. `36` needs
+     `--aligned` and `--shifted` support for 1103–1106.
    * Before publishing, review:
-     * which versions go into the release: as acquired, realigned, shifted to the CT (1105/1106 with 1107);
      * the uncertainty statements (block boundaries about 1 px; VHP-M 2435 dy about ±1 px; the CT shift, up to
        6 mm (M) and 20 mm (F) by body region);
      * SeriesDescription of 1105/1106, "…, realigned to CT, …", shortened to fit 64 characters;

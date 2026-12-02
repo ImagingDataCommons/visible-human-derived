@@ -25,7 +25,7 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
 
 **Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated on two
 in-plane grids, both of which will be released. The colour cryosection volumes, as acquired, realigned, and
-shifted to the CT, are converted and validated; viewer checks remain. A final regeneration of every series, from
+shifted to the CT, are converted and validated, and all three will be released; viewer checks remain. A final regeneration of every series, from
 a tagged commit, comes before release. See [PLAN.md](PLAN.md) for the status and next steps, and
 [REPORT.md](REPORT.md) for methods, findings and measurements.
 

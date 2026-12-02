@@ -840,8 +840,10 @@ side by side. It is a rough placement, not a registration of the anatomy. Before
 coordinates, about a metre apart. Scripts `43`–`45`; series 1105/1106, and a Spatial Registration object,
 series 1107.
 
-## Decisions (user, 2026-12-01)
+## Decisions (user, 2026-12-01 and -02)
 
+* **All three colour versions are released** (2026-12-02): as acquired (1101/1102), realigned (1103/1104), and
+  realigned and shifted to the CT (1105/1106, with 1107).
 * **One rigid transform per subject, translation only.** There is no rotation out of the slice plane, so the
   cryosection slices stay parallel to the CT slices. A translation along z is allowed. A rotation about the slice
   normal was fitted for comparison (below) and left out.
