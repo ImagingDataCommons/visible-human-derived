@@ -106,6 +106,7 @@ Earlier work this repository builds on, or checks itself against:
 | `scripts/33`–`36` | Colour cryosections as DICOM: 1 mm volume, writer (`--aligned` for the realigned series), validation, check in 3D Slicer |
 | `scripts/37`–`42`, `46` | Realigning the colour cryosections: neighbour shifts, first pass, DU's VHP-F block transforms, event transforms from clean slices, resampling, figures; `46` exports the per-segment transforms (`reports/xc_realign_segments_<SUBJ>.csv`), shows how to apply them, and checks them on the DICOM |
 | `scripts/47` | The IDC submitter instance manifest of the 22 series, checked against the staging bucket |
+| `scripts/48` | The stitch translation of each IDC CT series (`reports/ct_stitch_<SUBJ>.csv`), checked against the CT DICOM |
 | `scripts/43`–`45` | Shifting the realigned colour cryosections to the CT: translation fit, check in 3D Slicer, Spatial Registration object (the shifted series are `34 --shifted`) |
 | `scripts/vhp.py` | Shared helpers: series list, stitch geometry, dataset DOI, Clinical Trial attributes |
 | `reports/` | QC tables (CSV) and figures |
@@ -135,6 +136,66 @@ a time: some steps need 9–14 GB of memory.
   voxel with SimpleITK, highdicom and 3D Slicer.
 * The Enhanced CT frames are stored in ascending z. 3D Slicer 5.12 stacks the frames of a multi-frame file along
   the image-plane normal and ignores their positions. See REPORT.md.
+
+## Where the transformations are
+
+Every geometric step from the IDC images to the derived series is a translation or an in-plane rigid transform.
+Each is saved in `reports/`, stated in the DICOM, or both. `<S>` is `VHP-F` or `VHP-M`; mm are LPS patient
+coordinates, px are (row, column) pixels.
+
+**Whole-body CT (series 1001–1004)**
+
+* **Stitching** (`04`, `25`): one translation per IDC CT series, with no rotation. In plane it is a whole number of
+  0.9375 mm pixels, found by cross-correlating the two slices adjacent across each junction. Along z it follows the
+  NLM image number.
+  * `reports/ct_stitch_<S>.csv` (`48`): for each IDC series, the NLM images it supplies, its shift at the junction
+    and relative to the first series in pixels, and t in mm, with p_series = p_wholebody + t. `48` checks t against
+    series 1001 and the positions of the IDC source instances.
+  * DICOM: series 1001–1004 are in the patient coordinates of the first IDC series, in a new Frame of Reference.
+    Each slice or frame references the IDC instance it was made from.
+* **In-plane resampling** (`25`), from the pixel spacing of each source series to that of the grid:
+  * `reports/ct_grid_build.csv`: for each subject, grid and source pixel spacing, the scale factor, the sigma of the
+    Gaussian smoothing applied before reducing, and whether the slices are copied exactly.
+  * DICOM: DerivationDescription and ImageComments of each slice state the source and target spacing.
+
+**Colour cryosections (series 1101–1107)**
+
+* **3 × 3 block mean** (`33`): pixel (r, c) is the mean of source pixels 3r…3r+2, 3c…3c+2. VHP-F also averages the
+  three photos of each mm. There are no parameters to save. Series 1101/1102 keep the Frame of Reference of the IDC
+  photos, and ImagePositionPatient and PixelSpacing (0.99 mm) place the new pixels.
+* **Realignment** (`37`–`41`, `46`): one in-plane rigid transform G per segment of slices,
+  aligned(p) = acquired(G p), with G the identity for the reference segment.
+  * `reports/xc_realign_segments_<S>.csv` (`46`) holds **the transforms applied**. For each segment it gives the
+    slices, theta, (dy, dx), the centre C, the 2 × 3 pixel matrix g, and the same transform in patient coordinates,
+    l. `46` shows how to apply them, and checks that applying them to series 1101 reproduces 1103 exactly.
+  * How they were obtained:
+    * `reports/xc_slice_shifts_<S>.csv` (`37`): the shift between each pair of neighbouring slices. This is a survey;
+      it is not applied.
+    * `reports/xc_align_events_<S>.csv` (`38`): the events, which are jumps of the picture and block boundaries, that
+      split the stack into segments, with a first estimate of each.
+    * `reports/xc_boundaries_<S>.csv` (`40`): the transform S across each event, a rotation theta about
+      (c_row, c_col) and a shift (dy, dx), and whether it came from clean slices or from DU. Then G_B = S G_A.
+      For VHP-F, the columns `du_theta`, `du_dy` and `du_dx` hold the University of Denver's block transforms (`39`;
+      `reports/xc_du_offsets_VHP-F.png`). `reports/xc_boundary_pairs_<S>.csv` holds the fit for each pair of slices.
+    * `reports/xc_realign_<S>.csv`: the NCC across each event, before and after.
+  * DICOM: in 1103 and 1105, DerivationDescription and ImageComments of each slice give its segment, theta, (dy, dx)
+    and C. In the multi-frame 1104 and 1106, ImageComments lists every segment with its frames and transform.
+* **Shift to the CT** (`43`, `45`): one translation t of the realigned volume, with no rotation. z comes from the NLM
+  numbering, and x and y from mutual information.
+  * `reports/xc_ct_translation_<S>.json`: `t_mm` (ITK convention, p_xc = p_ct + t) and `ipp_shift_mm` = −t, to
+    0.01 mm. These are the values series 1105–1107 use. The file also holds the fits per body region, and a fit
+    with in-plane rotation kept for comparison. `reports/xc_ct_translation_<S>.png` shows the fit.
+  * `43` also writes t as an ITK transform, `work/xcct/<S>_xc_to_ct_translation.tfm`, which is not in git and
+    holds t unrounded (within 0.005 mm of the JSON). To write the value the DICOM uses as an ITK transform:
+    ```
+    .venv/bin/python -I -c "import json, SimpleITK as sitk; s = 'VHP-M'; t = json.load(open(f'reports/xc_ct_translation_{s}.json'))['t_mm']; sitk.WriteTransform(sitk.TranslationTransform(3, t), f'{s}_xc_to_ct_translation.tfm')"
+    ```
+    As the parent transform of the realigned colour volume (1103) in 3D Slicer, it places that volume on the CT
+    (`44`).
+  * DICOM: series 1105/1106 are 1103/1104 with ImagePositionPatient shifted by −t, which DerivationDescription
+    states. Series 1107, a Spatial Registration object, holds 4 × 4 matrices into the CT's Frame of Reference: a
+    translation by −t from that of 1103/1104, and the identity from that of 1105/1106.
+    `reports/xc_ct_registration_validation_<S>.csv` holds its validation.
 
 ## License
 

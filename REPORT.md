@@ -49,6 +49,10 @@ knees and lower legs are missing. The complete 1 mm datasets are VHP-F and VHP-M
 * The required in-plane shifts are small: (dy, dx) = (4, −6) px for VHP-F and (1, −3) px for
   VHP-M thigh. The VHP-M ankle junction needs (39, −7) px, and its 37 mm AP part equals
   the TableHeight difference (208.9 vs 171.9 mm).
+* `reports/ct_stitch_<SUBJ>.csv` (`48_ct_stitch_offsets.py`) lists, for each IDC series, these shifts and the
+  translation in mm from the whole-body CT's patient coordinates to the series'. It checks them against the
+  whole-body CT DICOM and the IDC source positions. README.md, "Where the transformations are", lists all the
+  transformations of this repository.
 
 ## Result
 
@@ -502,6 +506,7 @@ for s in VHP-F VHP-M; do for g in coarse fine; do
   done; done
   .venv/bin/python -I scripts/28_ct_grid_eval.py $s work/ctdicom work/dicom work/series reports 5
 done
+.venv/bin/python -I scripts/48_ct_stitch_offsets.py work/series work/ctdicom reports   # stitch translations
 # with Slicer running the slicer-skill MCP server (see the script's docstring), for each series:
 .venv/bin/python -I scripts/29_slicer_check.py VHP-F coarse mf work/ctdicom /tmp/VHP-F_coarse_mf.png
 ```
