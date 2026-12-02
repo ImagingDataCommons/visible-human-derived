@@ -1,0 +1,119 @@
+{
+ "subject": "VHP-F",
+ "convention": "ITK fixed-to-moving: p_xc = p_ct + t, LPS mm; a shifted cryosection series has IPP - t",
+ "fixed": "VHP-F_coarse_ct.nrrd (series 1001 geometry), 4x4x4 block means",
+ "moving": "VHP-F_xc_rgb_1mm_aligned (series 1103 geometry), luma, 4x4x4 block means",
+ "start_t_mm": [
+  361.38,
+  -172.69,
+  -965.0
+ ],
+ "start_area_profile_ncc": 0.9853,
+ "t_mm": [
+  358.51,
+  -158.93,
+  -965.43
+ ],
+ "ipp_shift_mm": [
+  -358.51,
+  158.93,
+  965.43
+ ],
+ "mattes_mi_start": -0.1397,
+ "mattes_mi_final": -0.2426,
+ "inplane_rotation": {
+  "angle_z_deg": -1.55,
+  "t_mm": [
+   358.6,
+   -159.14,
+   -965.5
+  ],
+  "centre_mm": [
+   -6.13,
+   10.65,
+   -747.5
+  ],
+  "mattes_mi": -0.2616,
+  "mattes_mi_translation_only": -0.2558
+ },
+ "regions": [
+  {
+   "region": "head",
+   "ct_z_mm": [
+    -39.5,
+    -259.5
+   ],
+   "fit_ok": true,
+   "dxy_mm": [
+    -3.4,
+    -19.2
+   ],
+   "dxy_norm_mm": 19.6
+  },
+  {
+   "region": "thorax",
+   "ct_z_mm": [
+    -259.5,
+    -587.5
+   ],
+   "fit_ok": false,
+   "dxy_mm": [
+    6.4,
+    247.6
+   ],
+   "dxy_norm_mm": 247.7
+  },
+  {
+   "region": "abdomen, pelvis",
+   "ct_z_mm": [
+    -587.5,
+    -931.5
+   ],
+   "fit_ok": true,
+   "dxy_mm": [
+    3.1,
+    3.2
+   ],
+   "dxy_norm_mm": 4.5
+  },
+  {
+   "region": "thighs",
+   "ct_z_mm": [
+    -931.5,
+    -1311.5
+   ],
+   "fit_ok": true,
+   "dxy_mm": [
+    -1.1,
+    -3.2
+   ],
+   "dxy_norm_mm": 3.3
+  },
+  {
+   "region": "legs",
+   "ct_z_mm": [
+    -1311.5,
+    -1635.5
+   ],
+   "fit_ok": true,
+   "dxy_mm": [
+    -7.5,
+    -2.5
+   ],
+   "dxy_norm_mm": 7.9
+  },
+  {
+   "region": "feet",
+   "ct_z_mm": [
+    -1635.5,
+    -1759.5
+   ],
+   "fit_ok": true,
+   "dxy_mm": [
+    -9.2,
+    -5.1
+   ],
+   "dxy_norm_mm": 10.5
+  }
+ ]
+}

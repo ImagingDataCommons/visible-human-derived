@@ -16,6 +16,9 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
   A second, realigned version removes the in-plane offsets between sections, piecewise rigidly. It uses
   the University of Denver's VHP-F block alignment where that exists, and estimates from clean slices
   elsewhere, and is written as new series with its own Frame of Reference.
+  A third version is the realigned one shifted as a whole by one translation, so that it lies near the CT of
+  the same subject for viewing the two together. It is rough. It has its own Frame of Reference, and a Spatial
+  Registration object records how it, and the realigned series, relate to the CT.
 * **Postponed:** the University of Denver cryosection volume, with the musculoskeletal labels on it.
 
 **Status:** work in progress; nothing is published yet. The whole-body CT is converted and validated, and the
@@ -48,7 +51,8 @@ the data above, and `data/ct_headers.pkl` holds the DICOM header values of the I
 | `scripts/25`–`29` | Whole-body CT as DICOM: grids, writer, validation, grid comparison, check in 3D Slicer |
 | `scripts/30`–`32` | IDC cryosection (XC) headers, samples, and matching them to the DU cryosection stack (paused) |
 | `scripts/33`–`36` | Colour cryosections as DICOM: 1 mm volume, writer (`--aligned` for the realigned series), validation, check in 3D Slicer |
-| `scripts/37`–`42` | Realigning the colour cryosections: neighbour shifts, first pass, DU's VHP-F block transforms, event transforms from clean slices, resampling, figures |
+| `scripts/37`–`42`, `46` | Realigning the colour cryosections: neighbour shifts, first pass, DU's VHP-F block transforms, event transforms from clean slices, resampling, figures; `46` exports the per-segment transforms (`reports/xc_realign_segments_<SUBJ>.csv`), shows how to apply them, and checks them on the DICOM |
+| `scripts/43`–`45` | Shifting the realigned colour cryosections to the CT: translation fit, check in 3D Slicer, Spatial Registration object (the shifted series are `34 --shifted`) |
 | `scripts/vhp.py` | Shared helpers: series list, stitch geometry, dataset DOI, Clinical Trial attributes |
 | `reports/` | QC tables (CSV) and figures |
 | `review/` | The review page of the staged series, and the script that filled the review DICOM store (PLAN.md, "Review staging") |

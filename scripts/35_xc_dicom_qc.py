@@ -1,9 +1,11 @@
 """Check a DICOM output of 34_xc_to_dicom.py against the colour volume of 33_xc_downsample.py.
 
-    35_xc_dicom_qc.py <VHP-F|VHP-M> <sf|mf> <cryo dir> <out dir> [--aligned] [--crop k0:k1]
-                      [--validate <reports dir>]
+    35_xc_dicom_qc.py <VHP-F|VHP-M> <sf|mf> <cryo dir> <out dir> [--aligned | --shifted <fit json>]
+                      [--crop k0:k1] [--validate <reports dir>]
 
 With --aligned the output of 34 --aligned is checked against the realigned volume of 41_xc_realign.py.
+With --shifted the output of 34 --shifted is checked against the same volume, with every expected position
+moved by the shift of 43_xc_ct_translation.py, its own Frame of Reference, and C192383 on every slice.
 
 * frame size: 405 x 680, and Rows x Columns a multiple of 8 (BINARY SEG frames on byte boundaries).
 * pixels: every slice (sf) or frame (mf), read with pydicom, equals the volume; mf frames run along
@@ -46,16 +48,21 @@ ap.add_argument("form", choices=["sf", "mf"])
 ap.add_argument("cryo", type=Path)
 ap.add_argument("out", type=Path)
 ap.add_argument("--aligned", action="store_true")
+ap.add_argument("--shifted", type=Path, metavar="FIT_JSON")
 ap.add_argument("--crop")
 ap.add_argument("--validate", type=Path, metavar="REPORTS_DIR")
 a = ap.parse_args()
 
 crop = tuple(int(v) for v in a.crop.split(":")) if a.crop else None
-vol, meta, sl, al = xc2dcm.read_volume(a.cryo, a.subj, a.aligned, crop)
+vol, meta, sl, al = xc2dcm.read_volume(a.cryo, a.subj, a.aligned, crop, a.shifted)
+var = xc2dcm.variant(al)
+shifted = var == "-shifted"
+shift = al["shift"] if shifted else np.zeros(3)
 k0, k1 = crop or (0, meta["shape"][0])
-tag = ("_aligned" if a.aligned else "") + (f"_crop{k0}-{k1}" if a.crop else "")
-for_uid = xc2dcm.aligned_for_uid(a.subj) if a.aligned else meta["frame_of_reference_uid"]
-series_number = xc2dcm.SERIES_NUMBER[a.form + ("-aligned" if a.aligned else "")] + (8000 if a.crop else 0)
+tag = xc2dcm.FOLDER[var] + (f"_crop{k0}-{k1}" if a.crop else "")
+for_uid = {"": meta["frame_of_reference_uid"], "-aligned": xc2dcm.aligned_for_uid(a.subj),
+           "-shifted": xc2dcm.shifted_for_uid(a.subj)}[var]
+series_number = xc2dcm.SERIES_NUMBER[a.form + var] + (8000 if a.crop else 0)
 d = a.out / a.subj / (a.form + tag)
 files = sorted(d.glob("*.dcm"))
 h = pd.read_csv(a.cryo / "xc_headers.csv", usecols=["SeriesInstanceUID", "InstanceNumber", "SOPInstanceUID"])
@@ -73,7 +80,7 @@ def check(name, cond, detail=""):
 
 
 def ipp(r):
-    return np.array([*meta["ipp_xy"], r.ipp_z])
+    return np.array([*meta["ipp_xy"], r.ipp_z]) + shift
 
 
 def codes(ds):
@@ -106,16 +113,17 @@ if a.form == "sf":
         if not common(ds):
             bad_common.append(k)
         mv = xc2dcm.moved(al, k)
-        if (("C192383" in codes(ds)) != mv or any((it.get("SpatialLocationsPreserved") == "NO") != mv
-                                                 for it in ds.SourceImageSequence)):
+        if (("C192383" in codes(ds)) != (mv or shifted) or any((it.get("SpatialLocationsPreserved") == "NO") != mv
+                                                               for it in ds.SourceImageSequence)):
             bad_al.append(k)
     check("pixels equal the volume (pydicom)", not bad_px, f"bad slices {bad_px[:10]}")
     check("IPP, IOP, spacing, InstanceNumber", not bad_geo, f"bad slices {bad_geo[:10]}")
     check("Source Image Sequence = source photos", not bad_src, f"bad slices {bad_src[:10]}")
     check("size, RGB, XC, FoR, series number, study, PatientOrientation, DOI", not bad_common,
           f"bad {bad_common[:10]}")
-    if a.aligned:
-        check("C192383 and Spatial Locations Preserved NO exactly on the moved slices", not bad_al,
+    if al is not None:
+        check("C192383 " + ("on every slice" if shifted else "exactly on the moved slices")
+              + ", Spatial Locations Preserved NO exactly on the slices moved in plane", not bad_al,
               f"bad {bad_al[:10]}; {sum(xc2dcm.moved(al, int(r.slice)) for r in sl.itertuples())} moved")
     reader = sitk.ImageSeriesReader()
     reader.SetFileNames([str(f) for f in files])
@@ -141,10 +149,11 @@ else:
     check("Source Image Sequence = source photos in frame order",
           [it.ReferencedSOPInstanceUID for it in ds.SourceImageSequence] == want_src, f"{len(want_src)} items")
     check("size, RGB, XC, FoR, series number, study, PatientOrientation, DOI", common(ds))
-    if a.aligned:
+    if al is not None:
         mv = [xc2dcm.moved(al, int(r.slice)) for r in sl.itertuples() for _ in xc2dcm.sources(r, sop_of)]
         check("C192383, ImageComments, and Spatial Locations Preserved NO on the sources of moved frames",
-              ("C192383" in codes(ds)) == any(mv) and "Segments" in ds.get("ImageComments", "")
+              ("C192383" in codes(ds)) == (any(mv) or shifted) and "Segments" in ds.get("ImageComments", "")
+              and (not shifted or "shifted as a whole" in ds.ImageComments)
               and [it.get("SpatialLocationsPreserved") == "NO" for it in ds.SourceImageSequence] == mv)
     img = sitk.ReadImage(str(files[0]))
 
@@ -154,7 +163,7 @@ check("SimpleITK size and components", arr.shape == (len(sl), 405, 680, 3), f"{a
 # SimpleITK may order slices either way along its third axis; find each of its slices' volume index
 first = np.array(img.TransformIndexToPhysicalPoint((0, 0, 0)))
 last = np.array(img.TransformIndexToPhysicalPoint((0, 0, len(sl) - 1)))
-z_of_k = {round(r.ipp_z, 3): int(r.slice) for r in sl.itertuples()}
+z_of_k = {round(r.ipp_z + shift[2], 3): int(r.slice) for r in sl.itertuples()}
 order = [z_of_k.get(round(img.TransformIndexToPhysicalPoint((0, 0, i))[2], 3)) for i in range(len(sl))]
 check("SimpleITK slice positions are the slice IPPs", None not in order,
       f"first {first.round(3)}, last {last.round(3)}")

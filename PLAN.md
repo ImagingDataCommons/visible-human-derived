@@ -11,8 +11,12 @@ originals are already DICOM in IDC, and this repository will hold derived volume
 * The text "(visible-human-derived 25_ct_grid.py)" in the CT derivation description of `26` is also new.
 * The UID namespace labels (`visible-human-ct-dicom`, `visible-human-xc-dicom`) are kept, so UIDs do not
   change.
-* The local folder is still `visible-human-dicom`, and there is no remote yet. Renaming the folder is the
-  user's step. Claude Code's project memory is keyed by the folder path.
+* The local folder is still `visible-human-dicom`. Renaming the folder is the user's step; Claude Code's project
+  memory is keyed by the folder path.
+* Remote, since 2026-12-01: `origin` = https://github.com/fedorov/visible-human-derived (private).
+* The notes of the original IDC conversion are in
+  https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion. See "Review of the IDC
+  conversion notes" below.
 * DICOM already written says Manufacturer `visible-human-dicom` until it is regenerated.
 
 The work was developed in a subfolder of a private scratch repository and moved here on 2026-11-28, with its
@@ -31,6 +35,7 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
 | Realigned colour cryosections, new series 1103/1104 (`37`–`42`, `34`/`35 --aligned`) | **converted and validated (2026-11-30)**. Viewer checks and the final regeneration remain. Piecewise rigid: DU's VHP-F block transforms where DU has them, estimates from clean slices elsewhere. See "Realigned colour series" and REPORT.md "Realigned colour cryosections" |
 | Review staging: all 16 series in a Google Cloud DICOM store, a public DICOMweb proxy, OHIF links and a review page (`review/`) | **set up 2026-12-01**. The review itself is pending. Every resource is listed in "Review staging" below |
+| Colour cryosections shifted to the CT: series 1105/1106 and a Spatial Registration object, series 1107 (`43`–`45`) | **converted and validated 2026-12-01**; decision A of "Review of the IDC conversion notes" may change the z shift. One translation per subject, checked in Slicer by the user. Not yet in the review store. REPORT.md "Colour cryosections shifted to the CT" |
 
 **Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
 segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
@@ -48,13 +53,14 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    real commit. The current files say `3e815a6-dirty`, a hash from the old repository.
    * For the fine grid, check that `work/ctdicom/<SUBJ>_fine_ct.nrrd` exists, or run `25` first (about 2–5 min).
    * Then run `26` sf and mf, `27 --validate`, and `29` in Slicer.
-   * When this repository has its public URL, set `MANUFACTURER` in `26_ct_to_dicom.py` to it.
+   * Set `MANUFACTURER` in `26` and `34` to `Imaging Data Commons` first (see 4).
 3. **OHIF check**, not done yet: both forms, including MPR. All 16 series are in the review store, with one OHIF
    link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files stay in
    the browser, remains an option for local files.
 4. **Values to review once more before publishing:**
-   * Manufacturer and model: Manufacturer is now `visible-human-derived`; set it to the repository URL once
-     that exists;
+   * Manufacturer: **`Imaging Data Commons`** (user, 2026-12-01), in `MANUFACTURER` of `26` and `34`, at the
+     final regeneration. The written files say `idc-investigations` (coarse CT) or `visible-human-dicom`. The
+     model is the script path (`MODEL`), and SoftwareVersions the commit;
    * SeriesDescription; SeriesNumber 1001/1002 for coarse and 1003/1004 for fine (single-frame/multi-frame);
    * the UID root, which is pydicom's `1.2.826.0.1.3680043.8.498`;
    * the Clinical Trial Subject values (sponsor, protocol ID and name);
@@ -63,8 +69,13 @@ the first release is a downsampled colour volume per subject, made from the IDC 
    * As acquired (1101/1102) and realigned (1103/1104): checks in 3D Slicer (`36_xc_slicer_check.py`, after the
      user starts the MCP server) and in OHIF. `36` needs `--aligned` support for 1103/1104.
    * Before publishing, review:
-     * whether both versions go into the release;
-     * the uncertainty statements (block boundaries about 1 px; VHP-M 2435 dy about ±1 px).
+     * which versions go into the release: as acquired, realigned, shifted to the CT (1105/1106 with 1107);
+     * the uncertainty statements (block boundaries about 1 px; VHP-M 2435 dy about ±1 px; the CT shift, up to
+       6 mm (M) and 20 mm (F) by body region);
+     * SeriesDescription of 1105/1106, "…, realigned to CT, …", shortened to fit 64 characters;
+     * whether to do anything about the three photo-number cards in every VHP-F slice (REPORT.md, "What is
+       produced"): cosmetic; the options are one photo per mm or masking the card.
+   * Add 1105–1107 to the review store and page (PLAN "Review staging"), if wanted.
 6. **SEGs on the chosen grid:**
    * BoneHub bones: `work/bones/<SUBJ>_bones_idc.seg.nrrd` is already on the coarse grid. For the fine grid, map
      the labels again as `12_seg_to_idc_grid.py` does.
@@ -121,6 +132,82 @@ the first release is a downsampled colour volume per subject, made from the IDC 
 * **Slicer checks:** `29_slicer_check.py` drives a running Slicer through the slicer-skill MCP server. The user
   starts that server in Slicer; never take over a Slicer session without asking. The script imports series
   into Slicer's current DICOM database by reference, and removes the volumes it loads.
+
+## Colour cryosections shifted to the CT (2026-12-01)
+
+Methods, numbers and validation are in REPORT.md, "Colour cryosections shifted to the CT". This section keeps
+the decisions and how they were reached.
+
+* **The request (user):** a very rough alignment of the body, so that users of the data can see CT and
+  cryosection together, overlaid or side by side.
+* **Options proposed and declined:**
+  * One rigid transform per piece: the stretches of body that are one CT scan and one cryosection block,
+    about 5–6 per subject. This would be needed for an accurate alignment, and is part of the postponed
+    cryosection ↔ CT work (E below).
+  * Putting the shifted series in the CT's Frame of Reference.
+* **Decisions (user, 2026-12-01):**
+  * a single transform per subject, translation only: no out-of-plane rotation;
+  * the Frames of Reference kept separate;
+  * new series for the shifted copies;
+  * the transform saved as a Spatial Registration object;
+  * the result checked in Slicer before any DICOM was made.
+* **Choices made in the implementation (Claude, documented in REPORT.md):**
+  * the realigned series (1103/1104) is the one shifted;
+  * the coarse CT is the target, since both grids share one Frame of Reference;
+  * mutual information on 4 mm block means;
+  * series numbers 1105/1106/1107, with the registration object in the cryosection study;
+  * three registration items: CT identity, 1103/1104 by −t, 1105/1106 identity.
+* **The Slicer check (user, 2026-12-01):**
+  * VHP-M "looks great".
+  * VHP-F is not as good, and its quality varies along the body, which is expected. It is much better than
+    before.
+  * In VHP-F the photo-number cards of the three photos per mm show through each other. Explained in REPORT.md:
+    the three photos are averaged, and the tissue is in register between them.
+* **The rotation about the slice normal**, fitted only for comparison, came out at +0.6° for VHP-M and −1.6° for
+  VHP-F. Its transform is saved as `work/xcct/<SUBJ>_xc_to_ct_inplane.tfm`, should it be wanted.
+
+## Review of the IDC conversion notes (2026-12-01)
+
+The user pointed to https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion: how the
+originals were converted for IDC in 2023 (README, `vhp_f_fc.sh`, `vhp_f_70mm.sh`). It was read against this
+repository's decisions.
+
+* **Agrees, no change:**
+  * the cryosection geometry: IOP (1,0,0, 0,−1,0), IPP (0, 0, −SliceLocation), PositionReferenceIndicator
+    `VERTEX_IS_1001`, one Frame of Reference per series;
+  * the VHP-F photos a, b and c at +0, +1/3 and +2/3 mm (our VHP-F slice sits at the middle photo);
+  * CT window 40/400, BodyPartExamined WHOLEBODY;
+  * a separate Frame of Reference for data not known to be registered (their 70 mm film; our 1103–1106).
+  * The originals were neither interpolated nor registered. Ours are, as declared derived data.
+* **Added to REPORT.md:**
+  * the black photos are kerf-loss placeholders;
+  * the cut surfaces of blocks 2 and 3 are not parallel;
+  * the VHP-M CT slice 1260 is a copy of 1259, standing in for a lost slice;
+  * the z of the CT shift agrees with the NLM numbering to 0.9 mm (M) and 2.1 mm (F).
+* **For the user to decide:**
+  * **A. The z of the CT shift: from the NLM numbering rather than the fit.**
+    * This means t_z = −986.00 (M) and −963.33 (F), instead of −986.91 and −965.43; x and y would be refitted
+      with z fixed.
+    * The male technical report says the CT and anatomic slices were renumbered to correspond. For VHP-F this is
+      assumed.
+    * Cost: rerun `43`, then regenerate and revalidate 1105–1107, about 40 min.
+  * **B. The SliceLocation of our CT: the NLM image number, not z.**
+    * IDC's CT carries the NLM number "that correspond[s] to the cryosections", and our colour series keep the
+      NLM mm. Our CT writes z (e.g. −20).
+    * With the NLM number, a CT slice and a cryosection with the same SliceLocation are the same nominal level.
+    * Change `26`; applies at the final CT regeneration.
+  * **C. The SliceThickness of the colour series.**
+    * IDC leaves it out for the photos ("theoretically zero, since these are photographs") and puts the
+      interval in SpacingBetweenSlices. Ours write 1.
+    * A VHP-M slice is one photograph; a VHP-F slice is the mean of three photographs 0.33 mm apart.
+    * Option: leave it empty in the single-frame series (Type 2), after checking what the Pixel Measures macro
+      of the multi-frame series requires. Applies at the final colour regeneration.
+  * **D. VHP-M CT NLM 1260 is a copy of 1259 in the source.**
+    * Ours treat it as a real slice.
+    * Option: keep the pixels, as IDC did, but say so in that slice's ImageComments and in the Enhanced CT's
+      documentation. Applies at the final CT regeneration.
+  * **E. For consideration only:** IDC kept the colour images uncompressed. Its notes give about 2:1 for
+    reversible JPEG 2000, without changing SOP Instance UIDs. The same holds for ours (1.4–1.6 GB per series).
 
 ## Review staging (2026-12-01)
 
@@ -447,7 +534,7 @@ they are: no realignment and nothing from DU.
     CT. Also watch whether Slicer loads the colour series as an RGB volume, a gray volume or an image sequence.
   * OHIF check (https://viewer.ohif.org/local), both forms.
   * Before publishing: the same review of values as for the CT (Manufacturer, SeriesDescription, UID root,
-    Clinical Trial values), and `MANUFACTURER` in `34` once the repository URL exists.
+    Clinical Trial values), and `MANUFACTURER` in `34` set to `Imaging Data Commons`.
 * **A fact for the multi-frame layout:** with IOP (1,0,0, 0,−1,0) the normal is (0,0,−1), so "along the
   normal" means frame 1 is the most superior slice. Storing frames in ascending z, as for the CT, would have
   shown upside down in Slicer.

@@ -1,0 +1,3 @@
+tool,message,count
+dcentvfy,"Info - a comparison instance references its IDC source, not given (checked by 27/35)",6
+dcentvfy,Warning - Attribute is empty (zero length) in one instance - OK only If Type 2 attribute in that IOD - Element=<PatientSex> IE=<Patient> for file  versus ,3
