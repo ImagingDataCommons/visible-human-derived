@@ -1071,7 +1071,10 @@ ImagingDataCommons/idc-comet#83 against `release/v26`.
   * The 10 multi-frame files had been uploaded in parallel pieces, as composite objects, which GCS
     stores without an MD5.
   * They were uploaded again as single objects, so that every object carries the MD5 the manifest
-    declares.
+    declares. `review/upload_import.sh` now turns parallel composite uploads off.
+* **Bucket against local files** (`47 --bucket-md5`, after the re-upload): 18058 DICOM objects, none
+  missing, none with a different MD5, none extra. The manifest written by that run is byte-identical to
+  the staged one.
 * **Staging:** the bucket is in `idc-external-031`. ETL needs read access to it, or the folder can be
   copied into `idc-converted-data` unchanged, since the manifest's paths are relative.
 

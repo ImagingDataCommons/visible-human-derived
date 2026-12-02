@@ -11,6 +11,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BUCKET=gs://visible-human-derived-review
+# One object per file: GCS stores no MD5 for composite objects, and the IDC submitter manifest declares one.
+export CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False
 STORE=(review-2026-12 --dataset visible-human-derived --project idc-external-031 --location us-central1)
 for pair in "$@"; do
   src=${pair%%:*}; dst=${pair#*:}
