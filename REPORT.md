@@ -1126,7 +1126,7 @@ The 22 series are submitted to IDC as a new analysis result, VHP-WholeBody-Volum
 Human Project collection"), under CC BY 4.0, in ImagingDataCommons/idc-comet#83 against `release/v26`.
 
 * **Submitter manifest** (`47_submitter_manifest.py`):
-  * `gs://visible-human-derived-review/vhp_wholebody_volumes-v26.csv`, MD5
+  * `gs://vhp_wholebody_volumes/vhp_wholebody_volumes-v26.csv`, MD5
     `518a483a941e4e92db5a1fd697b4862c`. It replaced the first manifest (`bfa02b4f…`) after the four Enhanced CT
     files were regenerated from `e43bd2a` with new UIDs ("Enhanced CT and Google's DICOMweb metadata limit"): only
     their four rows changed. Those UIDs were never in IDC, so the rows stay additions;
@@ -1146,14 +1146,20 @@ Human Project collection"), under CC BY 4.0, in ImagingDataCommons/idc-comet#83 
     declares. `review/upload_import.sh` now turns parallel composite uploads off.
 * **Bucket against local files** (`47 --bucket-md5`, after the four new Enhanced CT files were uploaded as single
   objects): 18058 DICOM objects, none missing, none with a different MD5, none extra.
-* **Staging:** the bucket is in `idc-external-031`. ETL needs read access to it, or the folder can be
-  copied into `idc-converted-data` unchanged, since the manifest's paths are relative.
+* **Staging** (2026-12-03): `gs://vhp_wholebody_volumes`, in `idc-converted-data`, which ETL stages from.
+  * It is a server-side copy of `gs://visible-human-derived-review` in `idc-external-031`, where the files were
+    first staged and checked, and which the review store was imported from.
+  * The two buckets were compared object by object: the same 18059 objects (18058 DICOM files and the
+    manifest), 35,687,941,888 bytes, with the same names, MD5s and sizes. The manifest is unchanged, because its
+    paths are relative.
+  * idc-comet's validator passes against the new bucket (`--check-gcs --check-idc`), and its new rule 25 (that
+    a manifest's bucket is in `idc-converted-data`) fails the old one.
 
 ```
-gcloud storage objects list "gs://visible-human-derived-review/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
-.venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom gs://visible-human-derived-review \
+gcloud storage objects list "gs://vhp_wholebody_volumes/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
+.venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom gs://vhp_wholebody_volumes \
     work/submitter/vhp_wholebody_volumes-v26.csv --bucket-md5 work/submitter_bucket_md5.txt
-gcloud storage cp work/submitter/vhp_wholebody_volumes-v26.csv gs://visible-human-derived-review/
+gcloud storage cp work/submitter/vhp_wholebody_volumes-v26.csv gs://vhp_wholebody_volumes/
 ```
 
 # Review copy in Google Cloud (2026-12)
@@ -1171,7 +1177,8 @@ copy is for review, not the release, which will be on Zenodo and in IDC.
 
 ## Where the data are
 
-Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
+Everything is in Google Cloud region `us-central1`; the files are in project `idc-converted-data`, the
+rest in `idc-external-031`.
 
 | What | Location | Who can read it |
 |---|---|---|
@@ -1179,7 +1186,7 @@ Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
 | DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | Any signed-in Google account (`allAuthenticatedUsers` has `roles/healthcare.dicomViewer`) |
 | The store's own DICOMweb root | https://healthcare.googleapis.com/v1/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/dicomWeb | Same as the store, with a Google access token |
 | OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
-| Staging bucket, the files the store was imported from | `gs://visible-human-derived-review`: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/`, `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/` | Members of `idc-external-031`, and reviewers given `roles/storage.objectViewer` (one since 2026-12-02) |
+| Staging bucket, the same files the store was imported from | `gs://vhp_wholebody_volumes` (`idc-converted-data`; a copy of `gs://visible-human-derived-review` in `idc-external-031`, which the store was imported from; see "IDC submission"): `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/`, `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/` | Members of `idc-converted-data` and of `idc-external-031`, and reviewers given `roles/storage.objectViewer` (one since 2026-12-02) |
 | Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd (source `review/index.html`) | Anyone with the link |
 
 * **Studies:** the series are in the IDC studies of their sources. The store holds only the derived series.
@@ -1236,10 +1243,12 @@ Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
 ```
 P=idc-external-031; L=us-central1
 STORE=projects/$P/locations/$L/datasets/visible-human-derived/dicomStores/review-2026-12
-gcloud storage buckets create gs://visible-human-derived-review --project $P --location $L --uniform-bucket-level-access
+# The bucket is in idc-converted-data, where IDC stages from; it was first made in $P as
+# gs://visible-human-derived-review and copied (gcloud storage rsync -r) on 2026-12-03.
+gcloud storage buckets create gs://vhp_wholebody_volumes --project idc-converted-data --location $L --uniform-bucket-level-access
 gcloud healthcare datasets create visible-human-derived --project $P --location $L
 gcloud healthcare dicom-stores create review-2026-12 --dataset visible-human-derived --project $P --location $L
-gcloud storage buckets add-iam-policy-binding gs://visible-human-derived-review --role roles/storage.objectViewer \
+gcloud storage buckets add-iam-policy-binding gs://vhp_wholebody_volumes --role roles/storage.objectViewer \
     --member serviceAccount:service-$(gcloud projects describe $P --format='value(projectNumber)')@gcp-sa-healthcare.iam.gserviceaccount.com
 for s in VHP-F VHP-M; do                       # upload each folder, then import it into the store
   review/upload_import.sh work/ctdicom/$s/coarse/sf:ct/$s/coarse work/ctdicom/$s/coarse/mf:ct/$s/coarse \

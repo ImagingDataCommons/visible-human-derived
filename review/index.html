@@ -221,7 +221,7 @@ curl "$ROOT/studies/&lt;StudyInstanceUID&gt;/series"</pre>
 <section class="band alt" id="download">
   <div class="wrap">
     <h2>Download the files</h2>
-    <p>The same DICOM files are in the Google Cloud Storage bucket <code>gs://visible-human-derived-review</code>, which the store was imported from: all 22 series, 35.7&nbsp;GB. Reading it needs access, which members of <code>idc-external-031</code> and the reviewers it was shared with have; ask for access if you need it. Without it, every series can still be downloaded through the public DICOMweb root above.</p>
+    <p>The same DICOM files are in the Google Cloud Storage bucket <code>gs://vhp_wholebody_volumes</code>, in project <code>idc-converted-data</code>, where they are staged for IDC: all 22 series, 35.7&nbsp;GB. Reading it needs access, which members of <code>idc-converted-data</code> and <code>idc-external-031</code> and the reviewers it was shared with have; ask for access if you need it. Without it, every series can still be downloaded through the public DICOMweb root above.</p>
     <div class="two">
       <div class="scroll"><table>
         <thead><tr><th>Folder (&lt;SUBJ&gt; is VHP-F or VHP-M)</th><th>Series</th></tr></thead>
@@ -235,10 +235,10 @@ curl "$ROOT/studies/&lt;StudyInstanceUID&gt;/series"</pre>
         </tbody>
       </table></div>
       <div>
-<pre>gcloud storage ls gs://visible-human-derived-review/ct/VHP-M/
+<pre>gcloud storage ls gs://vhp_wholebody_volumes/ct/VHP-M/
 # VHP-M coarse CT, single-frame: 1877 files, 1.1 GB
-gcloud storage cp -r gs://visible-human-derived-review/ct/VHP-M/coarse/sf .</pre>
-        <p class="small"><code>sf</code> folders hold one file per slice, <code>mf</code> folders one multi-frame file. In a browser, signed in: <a href="https://console.cloud.google.com/storage/browser/visible-human-derived-review">console.cloud.google.com/storage/browser/visible-human-derived-review</a>.</p>
+gcloud storage cp -r gs://vhp_wholebody_volumes/ct/VHP-M/coarse/sf .</pre>
+        <p class="small"><code>sf</code> folders hold one file per slice, <code>mf</code> folders one multi-frame file. In a browser, signed in: <a href="https://console.cloud.google.com/storage/browser/vhp_wholebody_volumes">console.cloud.google.com/storage/browser/vhp_wholebody_volumes</a>.</p>
       </div>
     </div>
   </div>

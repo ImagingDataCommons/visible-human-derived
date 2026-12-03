@@ -6,11 +6,13 @@
 #
 # Local dirs are relative to the repository root. For example:
 #   review/upload_import.sh work/ctdicom/VHP-F/coarse/sf:ct/VHP-F/coarse work/xcdicom/VHP-M/sf:xc/VHP-M
-# puts the files under gs://visible-human-derived-review/ct/VHP-F/coarse/sf/ and .../xc/VHP-M/sf/.
+# puts the files under gs://vhp_wholebody_volumes/ct/VHP-F/coarse/sf/ and .../xc/VHP-M/sf/.
+# The bucket is in idc-converted-data, IDC's staging project; until 2026-12-03 it was
+# gs://visible-human-derived-review in idc-external-031.
 # Needs gcloud on PATH, signed in with write access to the bucket and the store.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-BUCKET=gs://visible-human-derived-review
+BUCKET=gs://vhp_wholebody_volumes
 # One object per file: GCS stores no MD5 for composite objects, and the IDC submitter manifest declares one.
 export CLOUDSDK_STORAGE_PARALLEL_COMPOSITE_UPLOAD_ENABLED=False
 STORE=(review-2026-12 --dataset visible-human-derived --project idc-external-031 --location us-central1)

@@ -142,9 +142,13 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      * **Description** (user's review, 2026-12-02): written as content already in IDC; it cites this
        repository as reference [6]; `zenodo.manifests: []` makes the Zenodo description carry the IDC
        introduction and the Acknowledgments section with the IDC funding statement.
-     * The submitter manifest is at `gs://visible-human-derived-review/vhp_wholebody_volumes-v26.csv`
+     * The submitter manifest is at `gs://vhp_wholebody_volumes/vhp_wholebody_volumes-v26.csv`
        (18058 additions), written by `47`.
-     * ETL needs read access to that bucket, or the folder copied into `idc-converted-data`.
+     * **Staging bucket moved** (user, 2026-12-03): ETL stages from `idc-converted-data`, so the files were
+       copied from `gs://visible-human-derived-review` (`idc-external-031`) to `gs://vhp_wholebody_volumes` in
+       `idc-converted-data`, named after the collection id as the other buckets there are. Same 18059 objects,
+       names and MD5s; the manifest's hash is unchanged. idc-comet's validator now checks the project of every
+       manifest's bucket (rule 25, ImagingDataCommons/idc-comet#85).
      * To confirm in the PR: Zenodo creators and citation; the deposit's record ID and version DOI.
        Deposit 24544426 exists but is not readable with the available Zenodo token; its title must
        become the new one.
@@ -303,7 +307,7 @@ operate it.
 | Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd | Shared with anyone who has the link. Source: `review/index.html` |
 | DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | `roles/healthcare.dicomViewer` for `allAuthenticatedUsers` (user, 2026-12-01) and for the proxy's service account |
 | Healthcare dataset | `visible-human-derived` | Holds only this store |
-| Staging bucket | `gs://visible-human-derived-review` | The files the store was imported from: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/` and `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/`. Reviewers can be given `roles/storage.objectViewer` to download (one since 2026-12-02; the review page tells others to ask). The Healthcare service agent `service-293449031882@gcp-sa-healthcare.iam.gserviceaccount.com` has `roles/storage.objectViewer` on it |
+| Staging bucket | `gs://vhp_wholebody_volumes`, in project `idc-converted-data` | IDC's staging for v26, and the same files the store was imported from: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/` and `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/`. A copy (2026-12-03) of `gs://visible-human-derived-review` in `idc-external-031`, which the store was imported from and which still exists. `roles/storage.objectViewer` for the members of `idc-external-031` (owners, editors and viewers; read only), for the reviewer given access on 2026-12-02 (the review page tells others to ask), and for the Healthcare service agent `service-293449031882@gcp-sa-healthcare.iam.gserviceaccount.com` |
 | Public DICOMweb root | https://us-central1-idc-external-031.cloudfunctions.net/visible_human_derived_proxy | Read-only, no sign-in, CORS open. Cloud Run function `visible_human_derived_proxy` (Cloud Run service `visible-human-derived-proxy`), deployed with `deploy.sh` of `~/github/gcp-dicomweb-proxy` |
 | Proxy service account | `dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com` | Can only read the store |
 | OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
@@ -355,9 +359,10 @@ Throughput on 2026-12-01: 4–8 MB/s for the single-frame folders and about 15 M
 gcloud functions delete visible_human_derived_proxy --region us-central1 --project idc-external-031
 gcloud iam service-accounts delete dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com --project idc-external-031
 gcloud healthcare datasets delete visible-human-derived --location us-central1 --project idc-external-031
-gcloud storage rm -r gs://visible-human-derived-review
+gcloud storage rm -r gs://visible-human-derived-review   # the original staging bucket, copied to gs://vhp_wholebody_volumes
 ```
-The review page is deleted separately, from claude.ai.
+The review page is deleted separately, from claude.ai. `gs://vhp_wholebody_volumes` is IDC's staging for the
+release, in `idc-converted-data`, and is not removed with the review copy.
 
 ## Whole-body CT as DICOM (since 2026-11-25)
 
