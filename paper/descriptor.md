@@ -347,10 +347,12 @@ README.md, PLAN.md, REPORT.md, the commit messages, the IDC submission and this 
 options and reported what it had done and found at each step. The author set the goal and the scope, and changed
 them along the way: from segmentations to colour volumes built from IDC's cryosections (21 October), the Denver
 volume postponed (28 November), a single translation-only shift to the CT (1 December). The author made or approved
-every decision on content and encoding, among them padding the grids to a multiple of 8 pixels, keeping both CT
+every decision on content and encoding, among them keeping both CT
 grids and all three colour versions, a separate Frame of Reference for the shifted series, the Manufacturer
 value, the code for the rigid realignment, and the names of the collection and the repository. PLAN.md records each
-such decision with "(user, date)". The author looked at the results in 3D Slicer and OHIF. Messages to colleagues
+such decision with "(user, date)". The author looked at the results in 3D Slicer and OHIF, and raised problems
+the assistant had not, among them a frame size that would have caused trouble for segmentations made later
+(Table 3). Messages to colleagues
 and the IDC submission were prepared by the assistant at the author's request and sent from the author's accounts.
 
 **How the work was steered.** Long jobs started from a written plan that the author approved. After the assistant
@@ -375,9 +377,10 @@ checks, not on a reading of the code. An error that changes neither the validato
 the images, for example in a transform table or in an attribute no check looks at, could have gone unnoticed. The
 code is public so that others can review it.
 
-**Errors and who found them.** Table 3 lists the mistakes found during the work that bear on the data or on how
-they are described. The author found the two that the assistant's checks could not show: how one viewer reads the
-files, and what one DICOM store returns. The assistant found errors in its own methods by comparing them with
+**Errors and problems, and who found them.** Table 3 lists the mistakes and problems found during the work that
+bear on the data or on how they are described. The author found those that lay outside what the assistant
+checked: how one viewer reads the files, what one DICOM store returns, and a frame size that would have caused
+trouble for segmentations made later. The assistant found errors in its own methods by comparing them with
 independent data.
 
 | Date | What was wrong | Found by | Outcome |
@@ -385,11 +388,12 @@ independent data.
 | 20–21 Oct | The assistant spent hours on one approach without reporting. | The author | Stages of under 30 minutes, each with a report. |
 | 21 Oct | The assistant stated, from memory, that multi-frame Secondary Capture cannot carry a Frame of Reference or per-frame positions. | The author, who asked for a check against the current edition of the standard (2026d); it showed that both are allowed. | Corrected in the plan, before any colour DICOM was written. |
 | 26 Nov | The Enhanced CT frames were stored head first, against the image-plane normal. This is valid DICOM, and pydicom, highdicom and SimpleITK read it correctly, but 3D Slicer 5.12.4 showed the volume upside down. | The author, in Slicer; the assistant traced the cause through slicer-skill. | Frames stored along the normal, a QC check added, Slicer's behaviour documented (Usage Notes). |
+| 28 Nov | The fine CT grids, 996 × 991 (VHP-F) and 929 × 982 (VHP-M) pixels, had a number of pixels per frame that is not a multiple of 8. This is valid DICOM, but a binary segmentation on such a grid has frames that start mid-byte, which segmentation tools have repeatedly encoded or decoded wrongly. | The author, before any segmentation was made. | Rows added to the fine grids (the coarse grids already met this); the colour volumes, made afterwards, were cut to a multiple of 8 pixels from the start (Methods). |
 | 29 Nov | The first estimator of the offsets at block boundaries compared frosted and stained slices and gave wrong shifts, e.g. (−11.5, −17.9) pixels at VHP-F 1977, where Denver's alignment moves about 2 mm. | The assistant, by comparison with Denver's alignment. | Replaced by the clean-slice estimator (Methods); the first pass is kept in the repository and not used. |
 | 30 Nov | The moved slices were coded with the nearest code in CID 7203, DCM 125027 "Deformed for Registration", although the transform is rigid. | The author, who asked for a more suitable code. | NCIt C192383 "Rigid Image Registration" [@sioutos2007], found by the assistant and chosen by the author. |
 | 2 Dec | OHIF could not display the Enhanced CT series from the Google DICOM store, whose metadata leaves out sequences larger than about 1 MiB. The files themselves were valid. | The author, in OHIF; the assistant traced the cause. | The four files rewritten with a shared Derivation Image (Technical Validation). |
 
-Table: Mistakes found during the work, from the session transcripts and PLAN.md. Dates are US Eastern, 2026. {#tbl:ai-errors}
+Table: Mistakes and problems found during the work, from the session transcripts and PLAN.md. Dates are US Eastern, 2026. {#tbl:ai-errors}
 
 **This descriptor.** The assistant drafted this descriptor on 11 December 2026 (Claude Code 2.1.340, same model)
 from README.md, PLAN.md, REPORT.md, the files in `reports/`, the IDC submission and the session transcripts. Its
@@ -626,7 +630,7 @@ TODO: confirm. The author declares no competing interests.
 # Acknowledgements
 
 The author thanks the U.S. National Library of Medicine for the Visible Human Project; David Clunie for the DICOM
-conversion of the Visible Human images for IDC and for reviewing this dataset (TODO: confirm that he reviewed it); Steve Pieper for the slicer-skill
+conversion of the Visible Human images for IDC and for reviewing this dataset; Steve Pieper for the slicer-skill
 MCP server; and the University of Denver Center for Orthopaedic Biomechanics for their aligned VHP-F cryosection
 stack, from which two block transforms of the realigned series are taken.
 
