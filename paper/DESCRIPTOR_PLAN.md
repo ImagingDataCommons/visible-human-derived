@@ -189,6 +189,7 @@ The rendered PDF is not committed. It is built for the deposit and attached to t
      - The PDF builds with no warnings (26 pages); the pages were checked as images.
      - `scripts/52_descriptor_numbers.py paper/descriptor.md .` finds all 195 numbers of the text in the sources (REPORT, README, PLAN, `paper/tables`, `reports/`, the view ranges of `42`). The AI section and Appendix A are excluded; their numbers come from the transcripts. `49` now writes per-subject GB to `totals.json`.
      - The secrets scan of the new files finds no tokens, passwords or local paths; the only email added is the author's (approved). The CSL file carries its authors' emails as part of its license metadata.
+   - **Added (2026-12-11, at the author's request):** the review copy (temporary DICOM store in `idc-external-031`, read-only DICOMweb proxy, review page as a Claude artifact) in Technical Validation and in the AI section, as recorded in idc-comet's `vhp_wholebody_volumes.yaml` (`review_dicom_store`, `review_dashboard`). No live URLs: the resources are temporary, and the page's source is `review/index.html`.
 7. **After the author's review (outward-facing, needs the author's go-ahead):**
    - fill `zenodo.json` (upload_type publication/preprint; related_identifiers: `documents` → 10.5281/zenodo.24544425, `isSupplementTo` → the GitHub release, `isDerivedFrom` → 10.5281/zenodo.12690049);
    - reserve the DOI and upload;

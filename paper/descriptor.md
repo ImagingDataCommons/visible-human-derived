@@ -331,7 +331,7 @@ model claude-opus-5-5 throughout. Six short subagents that fetched web pages (pa
 University of Denver paper, a Zenodo record) ran on claude-haiku-5-5. The assistant ran shell commands (Python,
 dicom3tools, the Google Cloud and GitHub command-line tools) under the author's accounts, and used three Model
 Context Protocol servers: IDC's, for IDC metadata; slicer-skill [@slicer_skill], to load data into and inspect the
-3D Slicer instance the author had open; and an artifact service, to publish the review page.
+3D Slicer instance the author had open; and Claude's artifact service, to publish the review page (Technical Validation).
 
 **Extent.** Ten sessions from 20 October to 3 December 2026, with 101 messages from the author on 11 days and
 about 1,700 tool calls by the assistant. Session time, counted as the time between consecutive events in the
@@ -341,7 +341,8 @@ this one on 28 November. The October sessions also prepared bone segmentations f
 the University of Denver [@du_vh_models], which are not part of this release.
 
 **Division of work.** The assistant wrote all the code in the repository, ran the processing and the checks, read
-the relevant parts of the DICOM standard and the literature, staged the data in Google Cloud, and drafted
+the relevant parts of the DICOM standard and the literature, set up the review copy in Google Cloud (a DICOM store, a public read-only proxy and a review page; Technical
+Validation), and drafted
 README.md, PLAN.md, REPORT.md, the commit messages, the IDC submission and this descriptor. It proposed methods and
 options and reported what it had done and found at each step. The author set the goal and the scope, and changed
 them along the way: from segmentations to colour volumes built from IDC's cryosections (21 October), the Denver
@@ -515,6 +516,17 @@ tables/ct_shift.md
 
 ![The realigned cryosections shifted by −t onto the coarse CT, for (a) VHP-F and (b) VHP-M: CT (left), cryosections (middle) and a 40 mm checkerboard of the two (right), coronal (top) and sagittal (bottom) (`reports/xc_ct_translation_<subject>.png`).](figures/fig5_xc_ct.png){#fig:shift width="100%"}
 
+**Review copy.** Before the submission to IDC, the 22 series were put in a temporary Google Cloud Healthcare DICOM
+store, so that the author and IDC colleagues could look at them in a web viewer without downloading 35.7 GB. The
+store was imported from the same bucket that IDC later took the files from. A read-only DICOMweb proxy
+[@gcp_dicomweb_proxy] made it readable without signing in, and a review page described the contribution: what
+each volume is, a map of the slices of each volume and of its source pieces, the series of each study with a
+viewer link per study, and where the files could be downloaded. Read through the proxy, the store held exactly the
+22 series with every instance and frame, each stamped with the commit that wrote it. The review page was made by
+the assistant as a Claude artifact; its source is `review/index.html` in the repository, and REPORT.md ("Review
+copy in Google Cloud") records how the store and the proxy were set up and what was checked. The store, the proxy
+and the page are for review only, not a way to get the data, and may be removed after the release.
+
 **Viewers.**
 
 * **3D Slicer.** The CT was checked in 3D Slicer 5.12.4 [@fedorov2012slicer], driven through the slicer-skill
@@ -525,8 +537,7 @@ tables/ct_shift.md
   individual positions, so the Enhanced CT frames are stored in that order (Usage Notes). The author inspected
   the colour volumes in Slicer, and the shift to the CT there before the shifted series were written. A scripted
   voxel check of the colour DICOM in Slicer, like that of the CT, was written but not run.
-* **OHIF.** All 22 series were imported into a Google Cloud Healthcare DICOM store and opened in OHIF
-  [@ziegler2020ohif] for review. This found that the store's DICOMweb metadata left out the per-frame functional
+* **OHIF.** All 22 series were opened from the review copy in OHIF [@ziegler2020ohif]. This found that the store's DICOMweb metadata left out the per-frame functional
   groups of the Enhanced CT, so OHIF could not place their frames. Google's DICOMweb metadata drops sequences larger
   than about 1 MiB [@google_dicom_conformance], and these were 1.70–1.88 MiB, mostly a Derivation Image item per
   frame. The four Enhanced CT files were rewritten with a shared Derivation Image (Methods). Their per-frame groups
