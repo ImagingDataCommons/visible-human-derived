@@ -3,6 +3,9 @@
 This is the plan of record and the hand-off document. Findings and methods are in `REPORT.md`; the README
 gives the overview. Start a new working session by reading "Where things stand" and "Next steps" below.
 
+The dataset descriptor (preprint) that goes to Zenodo with the release has its own plan:
+[paper/DESCRIPTOR_PLAN.md](paper/DESCRIPTOR_PLAN.md) (2026-12-11).
+
 ## Where things stand (2026-12-02)
 
 **Repository name: `visible-human-derived`** (user, 2026-11-30). It replaces `visible-human-dicom`, because the

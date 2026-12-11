@@ -1,0 +1,40 @@
+{
+  "series": 22,
+  "instances": 18058,
+  "frames": 36092,
+  "bytes": 35684571948,
+  "GB": 35.68,
+  "GiB": 33.23,
+  "manifest_bytes": 3369940,
+  "bytes_with_manifest": 35687941888,
+  "per_subject": {
+    "VHP-F": {
+      "series": 11,
+      "instances": 8664,
+      "bytes": 17317209966,
+      "GB": 17.32
+    },
+    "VHP-M": {
+      "series": 11,
+      "instances": 9394,
+      "bytes": 18367361982,
+      "GB": 18.37
+    }
+  },
+  "largest_file_bytes": {
+    "ct/VHP-F/coarse/mf": 927875076,
+    "ct/VHP-F/fine/mf": 3427435214,
+    "xc/VHP-F/mf": 1430464300,
+    "xc/VHP-F/mf_aligned": 1430502834,
+    "xc/VHP-F/mf_shifted": 1430508464,
+    "ct/VHP-M/coarse/mf": 1082683224,
+    "ct/VHP-M/fine/mf": 3432681512,
+    "xc/VHP-M/mf": 1552077174,
+    "xc/VHP-M/mf_aligned": 1552095026,
+    "xc/VHP-M/mf_shifted": 1552102994
+  },
+  "software_versions": {
+    "73d0131": 18,
+    "e43bd2a": 4
+  }
+}
