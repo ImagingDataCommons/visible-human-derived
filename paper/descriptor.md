@@ -404,12 +404,13 @@ descriptor, checked and edited it, and takes responsibility for its content.
 # Data Records
 
 The dataset is the IDC analysis result VHP-WholeBody-Volumes (`analysis_result_id` `vhp_wholebody_volumes`), part
-of the IDC collection `nlm_visible_human_project` from IDC data release v26 (TODO: release date)
+of the IDC collection `nlm_visible_human_project` from IDC data release v26 (4 December 2026)
 [@vhp_wholebody_volumes]. It holds 22 DICOM series in 18,058 instances, 35.68 GB in all: 11 series of VHP-F (8,664
 instances, 17.32 GB) and 11 of VHP-M (9,394 instances, 18.37 GB). Table 1 lists them, and Figure 1 shows how they relate. The series are in the IDC
 studies of the images they were made from, so a study in IDC shows the derived series beside their sources. The
-Zenodo record under the concept DOI 10.5281/zenodo.24544425 describes the dataset and links to it. TODO: confirm
-what files the Zenodo record holds (the IDC manifests).
+Zenodo record under the concept DOI 10.5281/zenodo.24544425 (this version: 10.5281/zenodo.24544426, 17 December
+2026) describes the dataset and links to it. It holds the IDC download manifests: a DCF manifest, and s5cmd
+manifests for IDC's AWS and Google Cloud buckets.
 
 ![The structure of the release, for each subject: the IDC sources, the derived series grouped by study and Frame of Reference (FoR), and the relations that the Spatial Registration object, series 1107, records.](figures/fig1_structure.png){#fig:structure width="100%"}
 
@@ -421,8 +422,9 @@ from idc_index import IDCClient
 IDCClient().download_from_selection(downloadDir="vhp", analysis_result_id="vhp_wholebody_volumes")
 ```
 
-TODO: run this after the v26 release and confirm it downloads the 22 series. The series can also be viewed in the
-IDC viewer, which opens from the IDC portal.
+This needs idc-index 0.14.0 or later, which indexes v26; with it, the selection is the 22 series, 35.68 GB, and
+the two Spatial Registration objects downloaded this way are byte-identical to the files submitted. The series can also be viewed in the IDC
+viewer, which opens from the IDC portal.
 
 **Transformations.** The repository [@visible_human_derived] holds, in `reports/`, every transform that relates
 the derived series to the IDC images:

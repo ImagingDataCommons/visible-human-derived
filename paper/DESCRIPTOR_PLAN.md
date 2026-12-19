@@ -194,17 +194,17 @@ The rendered PDF is not committed. It is built for the deposit and attached to t
 7. **After the author's review (outward-facing, needs the author's go-ahead):**
    - fill `zenodo.json` (upload_type publication/preprint; related_identifiers: `documents` → 10.5281/zenodo.24544425, `isSupplementTo` → the GitHub release, `isDerivedFrom` → 10.5281/zenodo.12690049);
    - reserve the DOI and upload;
-   - add `isDocumentedBy` to the dataset record and the idc-comet YAML, a CITATION.cff and a README pointer.
+   - add `isDocumentedBy` to the dataset record and the idc-comet YAML, a CITATION.cff and a README pointer (CITATION.cff and the README's data section added 2026-12-19; the README does not yet point to the descriptor).
 
 ## Placeholders to fill before the deposit (marked `TODO:` in the draft)
 
-- The Zenodo record ID and version DOI of the dataset (unset in #83; deposit 24544426 returned 403).
-- The IDC v26 release date.
+- ~~The Zenodo record ID and version DOI of the dataset~~: record 24544426, 10.5281/zenodo.24544426, published 2026-12-17 (filled 2026-12-19).
+- ~~The IDC v26 release date~~: 2026-12-04 (filled 2026-12-19).
 - The release tag and the public repo URL.
 - The outcome of the OHIF review (still pending, MPR included). Either finish it first, or describe it as pending.
 - Whether co-authors are added later.
 - Competing interests.
-- That the idc-index download works after the v26 release, and what files the Zenodo dataset record holds.
+- ~~That the idc-index download works after the v26 release, and what files the Zenodo dataset record holds~~: idc-index 0.14.0 selects the 22 series (35.68 GB, dry run), and the two REG objects downloaded are byte-identical to the submitted files; the record holds the DCF and two s5cmd manifests (filled 2026-12-19).
 
 ## Small fixes noticed along the way (separate commit, with the author's OK)
 

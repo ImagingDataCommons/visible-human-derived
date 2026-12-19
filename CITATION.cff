@@ -1,0 +1,71 @@
+cff-version: 1.2.0
+message: >-
+  The data made by this code are the IDC analysis result VHP-WholeBody-Volumes. If you use them, please cite
+  the dataset (preferred-citation) and Imaging Data Commons (references).
+type: software
+title: "visible-human-derived: code for the VHP-WholeBody-Volumes analysis result"
+authors:
+  - family-names: Fedorov
+    given-names: Andrey
+    orcid: "https://orcid.org/0000-0003-4806-9413"
+    affiliation: "Brigham and Women's Hospital, Department of Radiology"
+repository-code: "https://github.com/ImagingDataCommons/visible-human-derived"
+license: Apache-2.0
+keywords:
+  - Visible Human Project
+  - DICOM
+  - Imaging Data Commons
+  - whole-body CT
+  - cryosection
+preferred-citation:
+  type: data
+  title: >-
+    VHP-WholeBody-Volumes: Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible
+    Human Project collection
+  authors:
+    - family-names: Fedorov
+      given-names: Andrey
+      orcid: "https://orcid.org/0000-0003-4806-9413"
+      affiliation: "Brigham and Women's Hospital, Department of Radiology"
+  publisher:
+    name: Zenodo
+  year: 2026
+  date-released: "2026-12-17"
+  doi: 10.5281/zenodo.24544425
+  url: "https://doi.org/10.5281/zenodo.24544425"
+  license: CC-BY-4.0
+references:
+  - type: article
+    title: >-
+      National Cancer Institute Imaging Data Commons: Toward Transparency, Reproducibility, and Scalability in
+      Imaging Artificial Intelligence
+    authors:
+      - family-names: Fedorov
+        given-names: Andrey
+      - name: "et al."
+    journal: RadioGraphics
+    volume: 43
+    issue: 12
+    year: 2023
+    doi: 10.1148/rg.230180
+  - type: data
+    title: DICOM converted images for the NLM-Visible-Human-Project collection
+    authors:
+      - family-names: Clunie
+        given-names: David
+      - family-names: Clifford
+        given-names: William
+      - family-names: Pot
+        given-names: David
+      - family-names: Wagner
+        given-names: Ulrike
+      - family-names: Farahani
+        given-names: Keyvan
+      - family-names: Kim
+        given-names: Erika
+      - family-names: Fedorov
+        given-names: Andrey
+    publisher:
+      name: Zenodo
+    year: 2024
+    doi: 10.5281/zenodo.12690049

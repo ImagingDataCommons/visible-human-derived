@@ -6,6 +6,10 @@ gives the overview. Start a new working session by reading "Where things stand" 
 The dataset descriptor (preprint) that goes to Zenodo with the release has its own plan:
 [paper/DESCRIPTOR_PLAN.md](paper/DESCRIPTOR_PLAN.md) (2026-12-11).
 
+**Published (2026-12-19 check):** the 22 series are in IDC v26 (released 2026-12-04) as `vhp_wholebody_volumes`,
+and the Zenodo record is live, [10.5281/zenodo.24544426](https://doi.org/10.5281/zenodo.24544426) (2026-12-17).
+See item 8 of "Next steps". What remains before this repository goes public is listed there.
+
 ## Where things stand (2026-12-02)
 
 **Repository name: `visible-human-derived`** (user, 2026-11-30). It replaces `visible-human-dicom`, because the
@@ -134,6 +138,31 @@ the first release is a downsampled colour volume per subject, made from the IDC 
        * the many-to-one label numbers.
      * **Also useful:** their aligned cryosection–CT pairs could check our rough CT shift over the VHP-M torso.
 8. **Publication** (the CT and the downsampled colour cryosections together):
+   * **Done (checked 2026-12-19).**
+     * IDC v26, released 2026-12-04, holds the 22 series: 18,058 instances, 35.68 GB, `series_init_idc_version`
+       26, `source_DOI` 10.5281/zenodo.24544425, licence CC BY 4.0. The other IDC series of the collection are
+       unchanged.
+     * idc-index 0.14.0 (data v26) finds them: a dry run of
+       `download_from_selection(analysis_result_id="vhp_wholebody_volumes")` reports 35.68 GB, and the two REG
+       series downloaded from IDC are byte-identical to `work/xcdicom/<SUBJ>/reg/`. The idc-index 0.13.4 pinned in
+       `requirements.txt` has v25 data and does not find them.
+     * Zenodo record 24544426, version DOI `10.5281/zenodo.24544426`, published 2026-12-17, under the concept
+       DOI `10.5281/zenodo.24544425`, which every instance carries. Creator: A. Fedorov. CC BY 4.0, community
+       `nci-idc`. Files: the IDC manifests `vhp_wholebody_volumes-idc_v26-dcf.dcf`, `-gcs.s5cmd` and `-aws.s5cmd`.
+       Related identifiers: `isDerivedFrom` 10.5281/zenodo.12690049; cites Spitzer 1996, Andreassen 2023 and the
+       IDC paper; references the DU dataset.
+     * The README has a "The released data" section, with a diagram of how the new series relate to the IDC
+       series, the download, and the citation. `CITATION.cff` added.
+   * **Before the repository goes public** (it is cited by the Zenodo record and the IDC description, and is still
+     private):
+     * The review copy: the proxy URL, store path, project ids and service account are in PLAN.md, REPORT.md and
+       `review/`. Tear the review copy down (commands under "Review staging") or keep it, and decide whether to
+       leave those details in the public text.
+     * `idc-comet` is private, so its PR numbers in PLAN.md, REPORT.md and the descriptor do not resolve for
+       readers.
+     * `data/ct_headers.pkl` (item 9).
+     * Merge `descriptor` into `main`, tag a release, and optionally archive it on Zenodo through the GitHub
+       integration, which gives the code its own DOI (descriptor's "Code Availability" TODO).
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
    * IDC submission: ImagingDataCommons/idc-comet#83 (2026-12-02), against `release/v26`. It adds the
      analysis result `vhp_wholebody_volumes` (`collections/analysis/vhp_wholebody_volumes.yaml`).
@@ -152,9 +181,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
        `idc-converted-data`, named after the collection id as the other buckets there are. Same 18059 objects,
        names and MD5s; the manifest's hash is unchanged. idc-comet's validator now checks the project of every
        manifest's bucket (rule 25, ImagingDataCommons/idc-comet#85).
-     * To confirm in the PR: Zenodo creators and citation; the deposit's record ID and version DOI.
-       Deposit 24544426 exists but is not readable with the available Zenodo token; its title must
-       become the new one.
+     * Zenodo creators, citation, record ID and version DOI: confirmed in the published record (above).
      * This repository must be public when the analysis result is, since its description cites it.
    * Release this repository, `visible-human-derived`, together with the data.
 9. **Smaller items:**
@@ -162,7 +189,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      loading a pickle can execute code.
    * Optionally report the Slicer multi-frame ordering issue (below) to the Slicer project.
    * The article number of Andreassen et al. 2023 is **10:34** (Sci Data 2023 Jan 18; PMC9849470, checked
-     2026-11-28). REPORT.md says 10:12 and must be corrected; `21_dcmqi_inputs.py` is right.
+     2026-11-28). Corrected in REPORT.md; `21_dcmqi_inputs.py` is right.
 
 ### Working notes for continuing
 
