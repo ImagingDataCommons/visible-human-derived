@@ -2,7 +2,9 @@
 
 Standard DICOM for the [NLM Visible Human Project](https://www.nlm.nih.gov/research/visible/visible_human.html)
 data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC), collection
-`nlm_visible_human_project`. The code here produces:
+`nlm_visible_human_project`. This repository holds the code, the decisions and the QC behind the IDC analysis
+result **VHP-WholeBody-Volumes**, *Reconstructed continuous whole-body CT and cryosection volumes for the NLM
+Visible Human Project collection*. It adds the following to each subject:
 
 * **Whole-body CT** of the female and the male subject. Each subject was scanned in 2–3 pieces, and IDC holds each
   piece as a separate series. Here the pieces are stitched into one volume and written as DICOM CT, both as
@@ -17,6 +19,69 @@ data in [NCI Imaging Data Commons](https://imaging.datacommons.cancer.gov) (IDC)
   the same subject for viewing the two together. It is rough. It has its own Frame of Reference, and a Spatial
   Registration object records how it, and the realigned series, relate to the CT.
 
+## The released data
+
+**Published** in IDC data release v26 (2026-12-04) as `analysis_result_id` `vhp_wholebody_volumes`: 22 DICOM
+series, 11 for each subject, 18,058 instances, 35.68 GB, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+* **Zenodo:** [doi:10.5281/zenodo.24544426](https://doi.org/10.5281/zenodo.24544426) (this version, 2026-12-17);
+  the concept DOI, for all versions, is [doi:10.5281/zenodo.24544425](https://doi.org/10.5281/zenodo.24544425).
+  The record describes the dataset and holds the IDC download manifests (DCF, and s5cmd for the AWS and the Google
+  Cloud buckets).
+* **Browse and view:** the [IDC Portal](https://portal.imaging.datacommons.cancer.gov/explore/filters/?analysis_results_id=vhp_wholebody_volumes)
+  opens each study in the IDC viewer.
+* **Every instance** carries the concept DOI in `ClinicalTrialProtocolID`, within
+  `OtherClinicalTrialProtocolIDsSequence`.
+
+### How the new series relate to the original IDC series
+
+The new series are not a separate collection. They are in the studies of the IDC images they were made from, so
+each study in IDC shows the new series beside their sources. Every subject has the same structure:
+
+[![What VHP-WholeBody-Volumes adds to the Visible Human Project in IDC: the original IDC series, the 11 new series of each subject grouped by study, how each was made, and their Frames of Reference](docs/diagram/structure.png)](docs/diagram/structure.png)
+
+The figure's source is [docs/diagram/structure.html](docs/diagram/structure.html), rendered by
+[docs/diagram/render.sh](docs/diagram/render.sh).
+
+The finest native grid is 0.488281 mm for VHP-F and 0.527344 mm for VHP-M. "Where the transformations are",
+below, says where each arrow's transform is saved.
+
+### Download
+
+IDC data are free to download, with no account. With [idc-index](https://github.com/ImagingDataCommons/idc-index)
+0.14.0 or later, which indexes IDC v26:
+
+```python
+from idc_index import IDCClient
+IDCClient().download_from_selection(downloadDir="vhp", analysis_result_id="vhp_wholebody_volumes")
+```
+
+This downloads all 22 series (35.68 GB). To take one subject, or only the CT, filter `IDCClient().index` on
+`analysis_result_id`, `PatientID` and `Modality`, and pass the `SeriesInstanceUID`s to `download_from_selection`.
+The manifests in the Zenodo record download the same files from the command line, for example
+`idc download vhp_wholebody_volumes-idc_v26-aws.s5cmd` (the `idc` command comes with idc-index).
+`requirements.txt` pins an older idc-index, which is enough to rerun the scripts: their IDC sources are unchanged
+in v26.
+
+### Citation
+
+If you use these data, please cite the dataset and IDC:
+
+* Fedorov A. *VHP-WholeBody-Volumes: Reconstructed continuous whole-body CT and cryosection volumes for the NLM
+  Visible Human Project collection* [Dataset]. Zenodo; 2026.
+  [doi:10.5281/zenodo.24544425](https://doi.org/10.5281/zenodo.24544425).
+* Fedorov A, Longabaugh WJR, Pot D, et al. National Cancer Institute Imaging Data Commons: toward transparency,
+  reproducibility, and scalability in imaging artificial intelligence. *RadioGraphics* 43(12), 2023.
+  [doi:10.1148/rg.230180](https://doi.org/10.1148/rg.230180).
+* Cite also the source collection, NLM-Visible-Human-Project in IDC,
+  [doi:10.5281/zenodo.12690049](https://doi.org/10.5281/zenodo.12690049). Follow the
+  [NLM Terms and Conditions](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html) for the
+  Visible Human images.
+
+[CITATION.cff](CITATION.cff) has the same in machine-readable form.
+
+## Not in this release
+
 Planned, not yet done (see [PLAN.md](PLAN.md)):
 
 * **Segmentations as DICOM SEG on the CT:**
@@ -27,22 +92,10 @@ Planned, not yet done (see [PLAN.md](PLAN.md)):
 * **The VOXEL-MAN Segmented Internal Organs** of the Visible Human Male
   ([doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019)), as DICOM segmentations.
 
-**Status:** work in progress; nothing is published yet.
-
-* **Final regeneration:** all 22 series were regenerated from commit `73d0131` and validated on 2026-12-02:
-  * the whole-body CT on two in-plane grids, both of which will be released;
-  * the colour cryosection volumes as acquired, realigned, and shifted to the CT, all of which will be released;
-  * the registration objects.
-* **Review:** the series are staged for review. The OHIF check remains.
-* **More:** [PLAN.md](PLAN.md) has the status and next steps, and [REPORT.md](REPORT.md) the methods, findings and
-  measurements.
-
-The CT and colour cryosection series are submitted to IDC as the analysis result **VHP-WholeBody-Volumes**,
-"Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible Human Project collection"
-([idc-comet#83](https://github.com/ImagingDataCommons/idc-comet/pull/83)). The planned segmentations are not part
-of it. It will be published on Zenodo under the concept DOI
-[10.5281/zenodo.24544425](https://doi.org/10.5281/zenodo.24544425) (reserved, not yet resolving), and this
-repository will be released with it.
+The code for some of these is in `scripts/` (see "Layout"); its outputs are not released. [PLAN.md](PLAN.md)
+has the status and next steps, and [REPORT.md](REPORT.md) the methods, findings and measurements. The released
+series were regenerated from commit `73d0131` (the four Enhanced CT series from `e43bd2a`) and validated on
+2026-12-02; SoftwareVersions in each instance names the commit that wrote it.
 
 ## Source data
 
@@ -110,6 +163,7 @@ Earlier work this repository builds on, or checks itself against:
 | `scripts/43`–`45` | Shifting the realigned colour cryosections to the CT: translation fit, check in 3D Slicer, Spatial Registration object (the shifted series are `34 --shifted`) |
 | `scripts/vhp.py` | Shared helpers: series list, stitch geometry, dataset DOI, Clinical Trial attributes |
 | `reports/` | QC tables (CSV) and figures |
+| `docs/diagram/` | The README figure: its HTML source, the rendered PNG, and the script that renders it |
 | `review/` | The review page of the staged series, and the script that filled the review DICOM store (PLAN.md, "Review staging") |
 | `PLAN.md`, `REPORT.md` | Plan and status; methods and results |
 | `work/` | Local data and outputs, not in git (about 51 GB) |
