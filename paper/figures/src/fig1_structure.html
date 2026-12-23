@@ -161,7 +161,7 @@ function draw() {
   const yx = x1.t + 44;
   path(`M${xc0.r},${yx} H${x1.l - G}`); label((xc0.r + x1.l) / 2, yx, "3 × 3 block mean", "", x1.l - xc0.r - 6);
   path(`M${x1.r},${yx} H${x2.l - G}`); label((x1.r + x2.l) / 2, yx, "piecewise rigid", "", x2.l - x1.r - 6);
-  path(`M${x2.r},${yx} H${x3.l - G}`); label((x2.r + x3.l) / 2, yx, "translation −t", "", x3.l - x2.r - 6);
+  path(`M${x2.r},${yx} H${x3.l - G}`); label((x2.r + x3.l) / 2, yx, "one translation", "", x3.l - x2.r - 6);
   path(`M${x2.cx},${x2.b} V${reg.t - G}`, true);
   path(`M${x3.cx},${x3.b} V${reg.t - G}`, true);
   const xr = (reg.l + reg.r) / 2;

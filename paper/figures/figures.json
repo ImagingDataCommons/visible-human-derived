@@ -59,24 +59,229 @@
   ]
  },
  "fig5": {
-  "square_mm": 100.0,
-  "VHP-F": {
-   "t_mm": [
-    358.54,
-    -158.87,
-    -963.33
-   ],
-   "coronal_ct_row": 267,
-   "sagittal_ct_column": 255
+  "square_mm": 50.0,
+  "margin_mm": 15.0,
+  "long_axis_max_mm": 300.0,
+  "head": {
+   "VHP-F": {
+    "plane": "sagittal",
+    "ct_column": 275,
+    "right_leg": false,
+    "region_ct_slices": [
+     2,
+     222
+    ],
+    "axial_ct_slice": 101,
+    "axial_nlm_image": 1102,
+    "long_axis_ct_slices": [
+     0,
+     236
+    ],
+    "long_axis_mm": 237
+   },
+   "VHP-M": {
+    "plane": "sagittal",
+    "ct_column": 274,
+    "right_leg": false,
+    "region_ct_slices": [
+     6,
+     246
+    ],
+    "axial_ct_slice": 114,
+    "axial_nlm_image": 1120,
+    "long_axis_ct_slices": [
+     0,
+     260
+    ],
+    "long_axis_mm": 261
+   }
   },
-  "VHP-M": {
-   "t_mm": [
-    336.59,
-    -165.95,
-    -986.0
-   ],
-   "coronal_ct_row": 263,
-   "sagittal_ct_column": 270
-  }
+  "thorax": {
+   "VHP-F": {
+    "plane": "coronal",
+    "ct_row": 259,
+    "right_leg": false,
+    "region_ct_slices": [
+     222,
+     550
+    ],
+    "axial_ct_slice": 370,
+    "axial_nlm_image": 1371,
+    "long_axis_ct_slices": [
+     220,
+     519
+    ],
+    "long_axis_mm": 300
+   },
+   "VHP-M": {
+    "plane": "coronal",
+    "ct_row": 253,
+    "right_leg": false,
+    "region_ct_slices": [
+     246,
+     602
+    ],
+    "axial_ct_slice": 406,
+    "axial_nlm_image": 1412,
+    "long_axis_ct_slices": [
+     256,
+     555
+    ],
+    "long_axis_mm": 300
+   }
+  },
+  "one_row_per_subject": [
+   "thorax"
+  ]
+ },
+ "fig6": {
+  "square_mm": 50.0,
+  "margin_mm": 15.0,
+  "long_axis_max_mm": 300.0,
+  "abdomen, pelvis": {
+   "VHP-F": {
+    "plane": "coronal",
+    "ct_row": 243,
+    "right_leg": false,
+    "region_ct_slices": [
+     550,
+     894
+    ],
+    "axial_ct_slice": 688,
+    "axial_nlm_image": 1689,
+    "long_axis_ct_slices": [
+     538,
+     837
+    ],
+    "long_axis_mm": 300
+   },
+   "VHP-M": {
+    "plane": "coronal",
+    "ct_row": 238,
+    "right_leg": false,
+    "region_ct_slices": [
+     602,
+     974
+    ],
+    "axial_ct_slice": 751,
+    "axial_nlm_image": 1757,
+    "long_axis_ct_slices": [
+     601,
+     900
+    ],
+    "long_axis_mm": 300
+   }
+  },
+  "thighs": {
+   "VHP-F": {
+    "plane": "coronal",
+    "ct_row": 271,
+    "right_leg": true,
+    "region_ct_slices": [
+     894,
+     1274
+    ],
+    "axial_ct_slice": 1046,
+    "axial_nlm_image": 2047,
+    "long_axis_ct_slices": [
+     896,
+     1195
+    ],
+    "long_axis_mm": 300
+   },
+   "VHP-M": {
+    "plane": "coronal",
+    "ct_row": 225,
+    "right_leg": true,
+    "region_ct_slices": [
+     974,
+     1386
+    ],
+    "axial_ct_slice": 1139,
+    "axial_nlm_image": 2145,
+    "long_axis_ct_slices": [
+     989,
+     1288
+    ],
+    "long_axis_mm": 300
+   }
+  },
+  "one_row_per_subject": [
+   "abdomen, pelvis"
+  ]
+ },
+ "fig7": {
+  "square_mm": 50.0,
+  "margin_mm": 15.0,
+  "long_axis_max_mm": 300.0,
+  "legs": {
+   "VHP-F": {
+    "plane": "sagittal",
+    "ct_column": 186,
+    "right_leg": true,
+    "region_ct_slices": [
+     1274,
+     1598
+    ],
+    "axial_ct_slice": 1404,
+    "axial_nlm_image": 2405,
+    "long_axis_ct_slices": [
+     1259,
+     1553
+    ],
+    "long_axis_mm": 295
+   },
+   "VHP-M": {
+    "plane": "sagittal",
+    "ct_column": 118,
+    "right_leg": true,
+    "region_ct_slices": [
+     1386,
+     1742
+    ],
+    "axial_ct_slice": 1528,
+    "axial_nlm_image": 2534,
+    "long_axis_ct_slices": [
+     1378,
+     1677
+    ],
+    "long_axis_mm": 300
+   }
+  },
+  "feet": {
+   "VHP-F": {
+    "plane": "sagittal",
+    "ct_column": 213,
+    "right_leg": true,
+    "region_ct_slices": [
+     1598,
+     1722
+    ],
+    "axial_ct_slice": 1666,
+    "axial_nlm_image": 2667,
+    "long_axis_ct_slices": [
+     1583,
+     1733
+    ],
+    "long_axis_mm": 151
+   },
+   "VHP-M": {
+    "plane": "sagittal",
+    "ct_column": 94,
+    "right_leg": true,
+    "region_ct_slices": [
+     1742,
+     1874
+    ],
+    "axial_ct_slice": 1815,
+    "axial_nlm_image": 2821,
+    "long_axis_ct_slices": [
+     1727,
+     1876
+    ],
+    "long_axis_mm": 150
+   }
+  },
+  "one_row_per_subject": []
  }
 }

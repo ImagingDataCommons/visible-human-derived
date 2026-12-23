@@ -415,7 +415,7 @@ Zenodo record under the concept DOI 10.5281/zenodo.24544425 (this version: 10.52
 2026) describes the dataset and links to it. It holds the IDC download manifests: a DCF manifest, and s5cmd
 manifests for IDC's AWS and Google Cloud buckets.
 
-![The structure of the release, the same for each subject and with the same series numbers. Left: the IDC series it is made from, unchanged (dashed outline). Right: the 11 series added in IDC v26, in the IDC studies of their sources: the colour series and the Spatial Registration object (1107) in the cryosection study, the CT in the study of the first head-first CT series. Each card gives its series numbers (single-frame · multi-frame) and its Frame of Reference (FoR; the numbers are per subject). Solid arrows: what a series is made from. Dashed arrows: the relations that 1107 records, from FoR 3 by −t and from FoR 4 by the identity, into FoR 1, the CT's.](figures/fig1_structure.png){#fig:structure width="100%"}
+![The structure of the release, the same for each subject and with the same series numbers. Left: the IDC series it is made from, unchanged (dashed outline). Right: the 11 series added in IDC v26, in the IDC studies of their sources: the colour series and the Spatial Registration object (1107) in the cryosection study, the CT in the study of the first head-first CT series. Each card gives its series numbers (single-frame · multi-frame) and its Frame of Reference (FoR; the numbers are per subject). Solid arrows: what a series is made from. Dashed arrows: the relations that 1107 records into FoR 1, the CT's: from FoR 3 by the translation −t, and from FoR 4 by the identity. t is the translation of the shift to the CT, one per subject, with p~cryosection~ = p~CT~ + t (Methods, "Shift of the cryosection volumes to the CT"; Table 7).](figures/fig1_structure.png){#fig:structure width="100%"}
 
 **Access.** IDC data are free to download, with no account, from IDC's public buckets. With idc-index
 [@idc_index]:
@@ -513,7 +513,7 @@ tables/realign_events.md
 ![Realignment of VHP-M at NLM mm 1181–1460 (neck and upper chest): (a, b) coronal cut through row 200 and (c, d) sagittal cut through column 340 of the colour volume, (a, c) as acquired and (b, d) realigned. Dotted lines mark the events. The cervical and thoracic spine, broken into displaced pieces at the jumps, is continuous after realignment.](figures/fig4_realign.png){#fig:realign width="100%"}
 
 **Shift to the CT.** Table 7 gives the translation and how far it is from the best translation for each body
-region; Figure 5 overlays the two. For VHP-M the regional fits are within about 6 mm of the global translation.
+region; Figures 5–7 overlay the two, region by region. For VHP-M the regional fits are within about 6 mm of the global translation.
 For VHP-F they are within 20 mm, except at the thorax, where the fit failed. There the CT's reconstruction circle
 cuts off the arms, which the cryosections show whole. The author inspected the shifted volumes over the CT in 3D
 Slicer: VHP-M agreed well; VHP-F less well, and variably along the body, as the different state of the body
@@ -523,8 +523,11 @@ Slicer: VHP-M agreed well; VHP-F less well, and variably along the body, as the 
 tables/ct_shift.md
 ```
 
-![The realigned cryosections moved by −t onto the coarse CT, as a checkerboard of 100 mm squares that alternate CT (grey, −200 to 400 HU) and cryosection (colour): (a) coronal and (b) sagittal for VHP-F, (c) coronal and (d) sagittal for VHP-M, through the centre of the CT body outline, at full resolution and one scale. Where an outline or an organ continues across the edge of a square, CT and cryosection agree there. Black is air in the CT, or outside either volume. Table 7 gives, by body region, how far the best translation of
-that region is from t.](figures/fig5_xc_ct.png){#fig:shift width="100%"}
+![The realigned cryosections moved by −t onto the coarse CT, by the body regions of Table 7: head (a–d) and thorax (e–h). Each panel is a checkerboard of 50 mm squares that alternate CT (grey, −200 to 400 HU) and cryosection (colour), at full resolution and cropped to the CT body with 15 mm around it. VHP-F is in a, b, e and f; VHP-M in c, d, g and h. For each subject there is an axial slice (a, c, e, g; NLM images 1102 and 1120 of the head, 1371 and 1412 of the thorax) and a long-axis slice through the centre of the body in the region, sagittal (b, d) or coronal (f, h), over at most 300 mm. A triangle beside a panel marks where the other slice of the pair cuts it. The panels of a row are at one scale; the thorax has a row for each subject. Where an outline or an organ continues across the edge of a square, CT and cryosection agree there. Black is air in the CT, or outside either volume. In Table 7, the best translation of the head is 19.8 mm from t for VHP-F and 6.1 mm for VHP-M; for the thorax, the fit failed for VHP-F and is 4.4 mm from t for VHP-M.](figures/fig5_xc_ct_head_thorax.png){#fig:shift-head width="100%"}
+
+![The realigned cryosections moved by −t onto the coarse CT, as in Figure 5: abdomen and pelvis (a–d), with a row for each subject, and thighs (e–h). VHP-F is in a, b, e and f; VHP-M in c, d, g and h. Axial slices (a, c, e, g) at NLM images 1689 and 1757 (abdomen and pelvis) and 2047 and 2145 (thighs); coronal slices (b, d, f, h) through the centre of the body, and for the thighs through the right thigh, which alone is shown. In Table 7, the best translations of these regions are 4.5 and 3.5 mm from t for VHP-F, and 0.6 and 2.5 mm for VHP-M.](figures/fig6_xc_ct_abdomen_thighs.png){#fig:shift-trunk width="100%"}
+
+![The realigned cryosections moved by −t onto the coarse CT, as in Figure 5: legs (a–d) and feet (e–h), right side only. VHP-F is in a, b, e and f; VHP-M in c, d, g and h. Axial slices (a, c, e, g) at NLM images 2405 and 2534 (legs) and 2667 and 2821 (feet); sagittal slices (b, d, f, h) through the centre of the right leg or foot. In Table 7, the best translations of these regions are 7.9 and 9.6 mm from t for VHP-F, and 4.3 and 6.0 mm for VHP-M.](figures/fig7_xc_ct_legs_feet.png){#fig:shift-legs width="100%"}
 
 **Review copy.** Before the submission to IDC, the 22 series were put in a temporary Google Cloud Healthcare DICOM
 store, so that the author and IDC colleagues could look at them in a web viewer without downloading 35.7 GB. The
@@ -631,7 +634,7 @@ in "Use of an AI coding assistant".
 
 # Competing Interests
 
-TODO: confirm. The author declares no competing interests.
+The author declares no competing interests.
 
 # Acknowledgements
 
@@ -639,6 +642,10 @@ The author thanks the U.S. National Library of Medicine for the Visible Human Pr
 conversion of the Visible Human images for IDC and for reviewing this dataset; Steve Pieper for the slicer-skill
 MCP server; and the University of Denver Center for Orthopaedic Biomechanics for their aligned VHP-F cryosection
 stack, from which two block transforms of the realigned series are taken.
+
+Research reported in this publication was supported by the National Cancer Institute of the National Institutes
+of Health under Award Number U24CA306986. The content is solely the responsibility of the author and does not
+necessarily represent the official views of the National Institutes of Health.
 
 Imaging Data Commons team has been funded in whole or in part with Federal funds from the National Cancer
 Institute, National Institutes of Health, under Task Order No. HHSN26110071 under Contract No. HHSN261201500003I.

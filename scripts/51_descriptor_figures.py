@@ -14,15 +14,19 @@ left as they are.
                          crops centred on the densest bone; the picks of 28_ct_grid_eval.py.
   fig4_realign.png       VHP-M, NLM mm 1181-1460: coronal and sagittal cuts as acquired and realigned
                          (work/cryo/<S>_xc_rgb_1mm[_aligned].u8), events dotted; the view of 42_xc_realign_detail.py.
-  fig5_xc_ct.png         the realigned cryosections moved by -t (reports/xc_ct_translation_<S>.json) onto the coarse
-                         CT, as a checkerboard of 100 mm squares, coronal and sagittal through the body centre that
-                         43_xc_ct_translation.py uses; full resolution, nearest neighbour.
+  fig5_xc_ct_head_thorax.png, fig6_xc_ct_abdomen_thighs.png, fig7_xc_ct_legs_feet.png
+                         the realigned cryosections moved by -t (reports/xc_ct_translation_<S>.json) onto the coarse
+                         CT, as a checkerboard of 50 mm squares, by the six body regions of 43_xc_ct_translation.py
+                         (Table 7), two per figure: for each region and subject an axial and a long-axis slice
+                         (sagittal, or coronal; through the right leg for the thighs, legs and feet), cropped to the
+                         CT body; full resolution, nearest neighbour.
 
 figures.json records what each figure shows (slices, rows, columns, t), for the captions and the number
 check (52). Figure 1 is drawn in HTML: paper/figures/src/fig1_structure.html, rendered by paper/figures/src/render.sh.
 """
 import argparse
 import importlib.util
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -205,61 +209,200 @@ PARAMS["fig4"] = dict(subject=subj, nlm_mm=[m0, m1], coronal_row=row_i, sagittal
                       events=[int(e) for e in events if m0 <= e < m1])
 save(fig, "fig4_realign.png")
 
-# ---------------------------------------------------------------- Figure 5: cryosections on the CT, checkerboard
-SQUARE = 100.0                                                           # mm
-panels = []
-for subj in ("VHP-F", "VHP-M"):
-    vol, sp, org = ct2dcm.read_grid(CTD, subj, "coarse")                 # p = org + (i sp, j sp, -k)
-    nz, ny, nx = vol.shape
-    tr = json.loads((a.reports / f"xc_ct_translation_{subj}.json").read_text())
-    t = np.asarray(tr["t_mm"])                                           # p_xc = p_ct + t
-    centre = np.asarray(tr["inplane_rotation"]["centre_mm"])
-    meta = json.loads((CRYO / f"{subj}_xc_rgb_1mm_aligned.json").read_text())
-    xz, xy, xx, _ = meta["shape"]
-    xc = np.memmap(CRYO / f"{subj}_xc_rgb_1mm_aligned.u8", np.uint8, "r", shape=(xz, xy, xx, 3))
-    assert meta["image_orientation_patient"] == [1, 0, 0, 0, -1, 0]
-    xps, dz = meta["pixel_spacing"], meta["slice_spacing"]
-    x0, y0, z0 = meta["ipp_xy"][0], meta["ipp_xy"][1], -meta["slice_location"][0]   # p = (x0 + i ps, y0 - j ps, z0 - k dz)
-    kx = np.rint((z0 - (org[2] - np.arange(nz) + t[2])) / dz).astype(int)          # cryosection slice of each CT slice
-    j_ct = int(np.rint((centre[1] - org[1]) / sp))
-    i_ct = int(np.rint((centre[0] - org[0]) / sp))
-    ix = np.rint((org[0] + np.arange(nx) * sp + t[0] - x0) / xps).astype(int)
-    jx = np.rint((y0 - (org[1] + np.arange(ny) * sp + t[1])) / xps).astype(int)
-    for name, n, ct_img in (("coronal", nx, np.asarray(vol[:, j_ct, :])), ("sagittal", ny, np.asarray(vol[:, :, i_ct]))):
-        rgb = np.zeros((nz, n, 3), np.uint8)
-        if name == "coronal":
-            jj = int(np.rint((y0 - (org[1] + j_ct * sp + t[1])) / xps))
-            ok = (ix >= 0) & (ix < xx)
-            for k in range(nz):
-                if 0 <= kx[k] < xz and 0 <= jj < xy:
-                    rgb[k, ok] = xc[kx[k], jj][ix[ok]]
-        else:
-            ii = int(np.rint((org[0] + i_ct * sp + t[0] - x0) / xps))
-            ok = (jx >= 0) & (jx < xy)
-            for k in range(nz):
-                if 0 <= kx[k] < xz and 0 <= ii < xx:
-                    rgb[k, ok] = xc[kx[k], :, ii][jx[ok]]
-        grey = (np.clip((ct_img.astype(np.float32) + 200) / 600, 0, 1) * 255).astype(np.uint8)[..., None].repeat(3, -1)
-        kk, hh = np.meshgrid(np.arange(nz) * 1.0, np.arange(n) * sp, indexing="ij")
-        check = ((kk // SQUARE + hh // SQUARE) % 2 == 0)[..., None]
-        panels.append((n * sp, nz, np.where(check, grey, rgb)))
-    PARAMS.setdefault("fig5", {"square_mm": SQUARE})[subj] = dict(t_mm=[float(v) for v in t], coronal_ct_row=j_ct,
-                                                                  sagittal_ct_column=i_ct)
-    print(f"Figure 5 {subj}: {PARAMS['fig5'][subj]}")
-widths = [w for (w, _, _) in panels]
-hmax = max(h for (_, h, _) in panels)
-gap = 0.05 * np.mean(widths)
-scale = TEXT_W / (sum(widths) + gap * 3.5)
-fig = plt.figure(figsize=(TEXT_W, hmax * scale + top))
-x = 0.0
-for n, (w, h, img) in enumerate(panels):
-    if n == 2:
-        x += gap * 0.5                                                   # a little more between the subjects
-    ax = fig.add_axes([x * scale / TEXT_W, 0, w * scale / TEXT_W, hmax * scale / (hmax * scale + top)])
-    ax.imshow(img, extent=(0, w, h, 0), interpolation="antialiased")
-    ax.set_xlim(0, w); ax.set_ylim(hmax, 0); ax.axis("off")
-    ax.text(0, -12, "abcd"[n], **LETTER)
-    x += w + gap
-save(fig, "fig5_xc_ct.png")
+# ---------------------------------------------------------------- Figures 5-7: cryosections on the CT, by region
+# The six body regions of 43_xc_ct_translation.py (Table 7), two per figure. For each region and subject, an axial
+# slice and a long-axis slice, cropped to the CT body, as a checkerboard of CT and the realigned cryosection moved by
+# -t, at full resolution (nearest neighbour). Each row is at one scale; a region whose four panels would be too small
+# gets one row per subject, if the figure still fits a page.
+SQUARE = 50.0                   # mm
+MARGIN = 15.0                   # mm of air kept around the body
+LONG_MAX = 300.0                # mm: the long-axis panels show at most this much, centred on the axial slice
+BODY_HU = -400                  # the CT body threshold of 43
+REGION_FIGS = [("fig5", "fig5_xc_ct_head_thorax.png", ("head", "thorax")),
+               ("fig6", "fig6_xc_ct_abdomen_thighs.png", ("abdomen, pelvis", "thighs")),
+               ("fig7", "fig7_xc_ct_legs_feet.png", ("legs", "feet"))]
+LONG = {"head": "sagittal", "thorax": "coronal", "abdomen, pelvis": "coronal", "thighs": "coronal, right leg",
+        "legs": "sagittal, right leg", "feet": "sagittal, right leg"}
+AXIAL_AT = {"head": 0.45, "thorax": 0.45, "abdomen, pelvis": 0.4, "thighs": 0.4, "legs": 0.4, "feet": 0.55}
+GAP, SUBJ_GAP, ROW_GAP, TOP, PAD = 0.1, 0.22, 0.26, 0.2, 0.1   # in
+MAX_H = 7.2                     # in: a figure must fit a page with its caption
+
+
+class Overlay:
+    """the coarse CT of a subject and the realigned cryosection moved by -t, sampled on CT planes"""
+
+    def __init__(self, subj):
+        self.vol, self.sp, self.org = ct2dcm.read_grid(CTD, subj, "coarse")     # p = org + (i sp, j sp, -k)
+        self.nz, self.ny, self.nx = self.vol.shape
+        self.nlm = pd.read_csv(CTD / f"{subj}_coarse_slices.csv")["slice_location"].to_numpy()  # NLM image number
+        tr = json.loads((a.reports / f"xc_ct_translation_{subj}.json").read_text())
+        self.t = t = np.asarray(tr["t_mm"])                                         # p_xc = p_ct + t
+        self.regions = {r["region"]: r for r in tr["regions"]}
+        meta = json.loads((CRYO / f"{subj}_xc_rgb_1mm_aligned.json").read_text())
+        self.xz, self.xy, self.xx, _ = meta["shape"]
+        self.xc = np.memmap(CRYO / f"{subj}_xc_rgb_1mm_aligned.u8", np.uint8, "r", shape=(self.xz, self.xy, self.xx, 3))
+        assert meta["image_orientation_patient"] == [1, 0, 0, 0, -1, 0]
+        xps, dz = meta["pixel_spacing"], meta["slice_spacing"]
+        x0, y0, z0 = meta["ipp_xy"][0], meta["ipp_xy"][1], -meta["slice_location"][0]   # p = (x0 + i ps, y0 - j ps, z0 - k dz)
+        org, sp = self.org, self.sp
+        self.kx = np.rint((z0 - (org[2] - np.arange(self.nz) + t[2])) / dz).astype(int)     # cryosection slice per CT slice
+        self.ix = np.rint((org[0] + np.arange(self.nx) * sp + t[0] - x0) / xps).astype(int)  # ... column per CT column
+        self.jx = np.rint((y0 - (org[1] + np.arange(self.ny) * sp + t[1])) / xps).astype(int)  # ... row per CT row
+
+    def krange(self, region):
+        ztop, zbot = self.regions[region]["ct_z_mm"]
+        return int(np.rint(self.org[2] - ztop)), int(np.rint(self.org[2] - zbot))
+
+    def axial(self, k, rows, cols):
+        ct = np.asarray(self.vol[k][np.ix_(rows, cols)])
+        rgb = np.zeros(ct.shape + (3,), np.uint8)
+        if 0 <= self.kx[k] < self.xz:
+            jj, ii = self.jx[rows], self.ix[cols]
+            okr, okc = (jj >= 0) & (jj < self.xy), (ii >= 0) & (ii < self.xx)
+            rgb[np.ix_(np.flatnonzero(okr), np.flatnonzero(okc))] = self.xc[self.kx[k]][np.ix_(jj[okr], ii[okc])]
+        return ct, rgb, (rows * self.sp, cols * self.sp)
+
+    def coronal(self, j, ks, cols):
+        ct = np.asarray(self.vol[ks[0]:ks[-1] + 1, j, :])[:, cols]
+        rgb = np.zeros(ct.shape + (3,), np.uint8)
+        jj, ii = self.jx[j], self.ix[cols]
+        ok = (ii >= 0) & (ii < self.xx)
+        for n, k in enumerate(ks):
+            if 0 <= self.kx[k] < self.xz and 0 <= jj < self.xy:
+                rgb[n, ok] = self.xc[self.kx[k], jj][ii[ok]]
+        return ct, rgb, (ks * 1.0, cols * self.sp)
+
+    def sagittal(self, i, ks, rows):
+        ct = np.asarray(self.vol[ks[0]:ks[-1] + 1, :, i])[:, rows]
+        rgb = np.zeros(ct.shape + (3,), np.uint8)
+        ii, jj = self.ix[i], self.jx[rows]
+        ok = (jj >= 0) & (jj < self.xy)
+        for n, k in enumerate(ks):
+            if 0 <= self.kx[k] < self.xz and 0 <= ii < self.xx:
+                rgb[n, ok] = self.xc[self.kx[k], :, ii][jj[ok]]
+        return ct, rgb, (ks * 1.0, rows * self.sp)
+
+    def body(self, k):
+        """2D CT body mask of slice k, without small pieces (packing, table edges)"""
+        return clean(ndimage.binary_opening(np.asarray(self.vol[k]) > BODY_HU, iterations=3))
+
+    def span(self, idx, n):
+        m = int(np.ceil(MARGIN / self.sp))
+        return np.arange(max(idx.min() - m, 0), min(idx.max() + m + 1, n))
+
+
+def clean(m):
+    lab, n = ndimage.label(m)
+    if n == 0:
+        return m
+    size = ndimage.sum(m, lab, range(1, n + 1))
+    return np.isin(lab, np.flatnonzero(size > 0.05 * size.max()) + 1)
+
+
+def checker(ct, rgb, coords):
+    """squares fixed in patient coordinates (mm from the CT origin), so the panels of a region agree"""
+    v, u = np.meshgrid(coords[0], coords[1], indexing="ij")
+    grey = (np.clip((ct.astype(np.float32) + 200) / 600, 0, 1) * 255).astype(np.uint8)[..., None].repeat(3, -1)
+    return np.where(((v // SQUARE + u // SQUARE) % 2 == 0)[..., None], grey, rgb)
+
+
+def region_panels(ov, region):
+    """the axial and the long-axis panel of a region: (image, width mm, height mm, mark), and what they show. The
+    mark is where the other panel's plane cuts this one: ("row" | "col", index)."""
+    k0, k1 = ov.krange(region)
+    ka = int(np.rint(k0 + AXIAL_AT[region] * (k1 - k0)))
+    mk, half = int(np.ceil(MARGIN)), int(LONG_MAX // 2)
+    ks = np.arange(max(k0 - mk, ka - half, 0), min(k1 + mk, ka + half, ov.nz))
+    body = np.zeros((ov.ny, ov.nx), bool)
+    for k in range(k0, k1, 4):
+        body |= ov.body(k)
+    body = clean(body)
+    m = ov.body(ka)
+    if LONG[region].endswith("right leg"):
+        mid = int(np.nonzero(body)[1].mean())            # LPS x grows to the patient's left: right = left of the midline
+        body[:, mid:] = False
+        m[:, mid:] = False
+    rows_b, cols_b = np.nonzero(body)
+    ra, ca = np.nonzero(m)
+    a_rows, a_cols = ov.span(ra, ov.ny), ov.span(ca, ov.nx)
+    if LONG[region].startswith("sagittal"):
+        i = int(np.rint(cols_b.mean()))
+        lct, lrgb, lc = ov.sagittal(i, ks, ov.span(rows_b, ov.ny))
+        where, a_mark = dict(plane="sagittal", ct_column=i), ("col", i - a_cols[0])
+    else:
+        j = int(np.rint(rows_b.mean()))
+        lct, lrgb, lc = ov.coronal(j, ks, ov.span(cols_b, ov.nx))
+        where, a_mark = dict(plane="coronal", ct_row=j), ("row", j - a_rows[0])
+    act, argb, ac = ov.axial(ka, a_rows, a_cols)
+    where.update(right_leg=LONG[region].endswith("right leg"), region_ct_slices=[k0, k1], axial_ct_slice=ka,
+                 axial_nlm_image=int(ov.nlm[ka]), long_axis_ct_slices=[int(ks[0]), int(ks[-1])],
+                 long_axis_mm=int(len(ks)))
+    return [(checker(act, argb, ac), act.shape[1] * ov.sp, act.shape[0] * ov.sp, a_mark),
+            (checker(lct, lrgb, lc), lct.shape[1] * ov.sp, lct.shape[0] * 1.0, ("row", ka - ks[0]))], where
+
+
+def layout(per, split):
+    """the rows of a region: one row of four panels, or one row per subject at one scale"""
+    if not split:
+        four = per["VHP-F"] + per["VHP-M"]
+        return [(four, (TEXT_W - PAD - 2 * GAP - SUBJ_GAP) / sum(q[1] for q in four), {0: "VHP-F", 2: "VHP-M"})]
+    sc = min((TEXT_W - PAD - GAP) / sum(q[1] for q in per[s]) for s in per)
+    return [(per[s], sc, {0: s}) for s in ("VHP-F", "VHP-M")]
+
+
+def fig_height(rows):
+    return TOP + sum(max(q[2] for q in p) * sc for p, sc, _ in rows) + ROW_GAP * (len(rows) - 1) + PAD
+
+
+def mark(ax, img, m):
+    """a small black triangle outside the left or bottom edge"""
+    h, w = img.shape[:2]
+    kw = dict(color="black", markersize=3.5, clip_on=False, linestyle="none")
+    if m[0] == "row":
+        ax.plot([-0.5 - 0.03 * w], [m[1]], marker=">", **kw)
+    else:
+        ax.plot([m[1]], [h - 0.5 + 0.03 * h], marker="^", **kw)
+
+
+ovs = {s: Overlay(s) for s in ("VHP-F", "VHP-M")}
+for key, fname, regions in REGION_FIGS:
+    PARAMS[key] = {"square_mm": SQUARE, "margin_mm": MARGIN, "long_axis_max_mm": LONG_MAX}
+    pers = []
+    for region in regions:
+        per = {}
+        for s in ("VHP-F", "VHP-M"):
+            per[s], where = region_panels(ovs[s], region)
+            PARAMS[key].setdefault(region, {})[s] = where
+            print(f"Figure {key[3:]} {region} {s}: {where}")
+        pers.append(per)
+    best = None                 # the splits that make the smallest scale largest, within the page
+    for splits in itertools.product((False, True), repeat=len(pers)):
+        rows = [r for per, sp_ in zip(pers, splits) for r in layout(per, sp_)]
+        if fig_height(rows) <= MAX_H and (best is None or min(r[1] for r in rows) > best[0]):
+            best = (min(r[1] for r in rows), splits, rows)
+    smallest, splits, rows = best
+    PARAMS[key]["one_row_per_subject"] = [r for r, sp_ in zip(regions, splits) if sp_]
+    H = fig_height(rows)
+    fig = plt.figure(figsize=(TEXT_W, H))
+    y, n = H - TOP, 0
+    for panels, scale, names in rows:
+        x = 0.0
+        for pi, (img, w, h, m) in enumerate(panels):
+            if pi == 2:
+                x += SUBJ_GAP - GAP
+            wi, hi = w * scale, h * scale
+            ax = fig.add_axes([x / TEXT_W, (y - hi) / H, wi / TEXT_W, hi / H])
+            ax.imshow(img, interpolation="antialiased", aspect="auto")     # the axes box has the mm aspect
+            ax.set_xlim(-0.5, img.shape[1] - 0.5); ax.set_ylim(img.shape[0] - 0.5, -0.5)
+            ax.axis("off")
+            mark(ax, img, m)
+            ax.text(0, 1 + 0.03 / hi, "abcdefgh"[n], transform=ax.transAxes, **LETTER)
+            if pi in names:
+                ax.text(0.17 / wi, 1 + 0.03 / hi, names[pi], transform=ax.transAxes, fontsize=8, va="bottom")
+            n += 1
+            x += wi + GAP
+        y -= max(q[2] for q in panels) * scale + ROW_GAP
+    print(f"Figure {key[3:]}: {TEXT_W} x {H:.2f} in, smallest scale {smallest:.4f} in/mm")
+    save(fig, fname)
 (a.out / "figures.json").write_text(json.dumps(PARAMS, indent=1) + "\n")
 print(f"wrote {a.out / 'figures.json'}")
