@@ -1191,50 +1191,109 @@ The 22 series were submitted to IDC as a new analysis result, VHP-WholeBody-Volu
 "Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible Human Project collection"),
 under CC BY 4.0, and released in IDC data release v26 (2026-12-04).
 
+* **How files reach IDC:** the submitter puts the DICOM files and a submitter manifest in a Google Cloud Storage
+  bucket, and IDC's pipeline ingests from there. The files were first uploaded to a bucket in the authors' project
+  (the one the review copy was imported from; next section), and on 2026-12-03 copied server-side to a bucket in
+  IDC's staging project, because IDC ingests only from there. These staging buckets are not public; the
+  released files are in IDC's public buckets.
 * **Submitter manifest** (`47_submitter_manifest.py`): one row per instance, 18058 additions, each with the
-  analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the file's path and its
-  MD5.
+  analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the file's path relative to
+  the manifest, and its MD5.
   * The script checks that every instance carries the DOI and that no SOPInstanceUID repeats.
   * The four Enhanced CT files regenerated from `e43bd2a` ("Enhanced CT and Google's DICOMweb metadata limit")
     have new UIDs. Their rows replaced the earlier ones before the submission; the earlier UIDs were never in
     IDC.
-* **The files submitted against the local files** (`47 --bucket-md5`): 18058 DICOM objects, none missing, none
-  with a different MD5, none extra. IDC's manifest validator passes, and none of the 18058 instances was already
-  in IDC.
+* **The staged files against the local files** (`47 --bucket-md5`): 18058 DICOM objects, none missing, none with
+  a different MD5, none extra.
 * **MD5s of the multi-frame files:** Google Cloud Storage keeps no MD5 for a file uploaded in parallel pieces (a
-  composite object), so the 10 multi-frame files were uploaded again as single objects.
+  composite object). The 10 multi-frame files had been uploaded that way, so they were uploaded again as single
+  objects, and `review/upload_import.sh` turns parallel composite uploads off.
+* **IDC's manifest validator** passes: the manifest's hash matches, every referenced file exists, and none of
+  the 18058 instances is already in IDC. After the copy to IDC's project it passes again, and its rule that a
+  manifest's bucket must be in that project fails the first bucket.
+* **The copy between buckets** was compared object by object: the same 18059 objects (18058 DICOM files and the
+  manifest), 35,687,941,888 bytes, with the same names, MD5s and sizes. The manifest is unchanged, because its
+  paths are relative.
 * **In IDC v26:** 22 series, 18,058 instances, 35.68 GB. The two Spatial Registration objects downloaded from
   IDC are byte-identical to the local files.
 
+```
+B=gs://<staging bucket>
+gcloud storage objects list "$B/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
+.venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom $B \
+    work/submitter/vhp_wholebody_volumes-v26.csv --bucket-md5 work/submitter_bucket_md5.txt
+gcloud storage cp work/submitter/vhp_wholebody_volumes-v26.csv $B/
+```
+
 # Review copy in Google Cloud (2026-12)
 
-Before the submission, the 22 final series (35.7 GB) were put in a temporary Google Cloud Healthcare DICOM store
-for review. A read-only DICOMweb proxy ([gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy))
-made the store readable without signing in, and a review page linked each study in OHIF. The copy was only for
-the review; the released data are in IDC (README, "Download").
+Before the submission, the 22 final series were put in a temporary Google Cloud Healthcare DICOM store, so that
+reviewers could open them in OHIF without downloading 35.7 GB. IDC's own viewers also read from Google Healthcare
+DICOM stores, so the copy showed the series as IDC would serve them; that is how the metadata limit for the
+Enhanced CT was found ("Enhanced CT and Google's DICOMweb metadata limit"). The copy served only the review. It
+is temporary and is being removed; the released data are in IDC (README, "Download"). Its resource names and
+addresses are therefore not given here.
+
+## How it was set up
+
+* **Files:** uploaded to a Cloud Storage bucket with `review/upload_import.sh`, one object per file, in the
+  layout `ct/<SUBJ>/<coarse|fine>/<sf|mf>/` and `xc/<SUBJ>/<sf|mf|sf_aligned|mf_aligned|sf_shifted|mf_shifted|reg>/`.
+  The same bucket was then the staging for the IDC submission (above).
+* **DICOM store:** a Google Cloud Healthcare DICOM store, filled by importing each folder from the bucket; the
+  store's Healthcare service agent was given read access to the bucket. The store held only the derived series,
+  in the IDC studies of their sources:
+  * VHP-F CT `1.3.6.1.4.1.5962.1.2.370.1672334394.26545`;
+  * VHP-M CT `1.3.6.1.4.1.5962.1.2.32.1672334394.26545`;
+  * VHP-F colour `1.3.6.1.4.1.5962.1.2.0.1677425356.1733`;
+  * VHP-M colour `1.3.6.1.4.1.5962.1.2.0.1672334394.26545`.
+* **Access:** `roles/healthcare.dicomViewer` for `allAuthenticatedUsers`, so any signed-in Google account could
+  read the store, through its own DICOMweb endpoint with an access token, or in OHIF.
+* **Public read-only proxy:** [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy), a
+  Cloud Run function that forwards GET and HEAD with CORS, refuses writes, and runs as a service account that can
+  only read this store. It made the store readable as a DICOMweb root with no sign-in, for scripts and for 3D
+  Slicer. Its timeout was raised from 300 s to 3600 s, the Cloud Run maximum, because a whole fine series takes
+  about 15 minutes (below). Anyone with its URL could read the store, and the project paid the egress.
+* **OHIF links:** one per study, in an OHIF deployment that opens a study straight from a Google Healthcare
+  store.
+* **Review page:** a web page for the reviewers, published as a Claude artifact. It had a map of the four volumes
+  at true length (CT pieces and cryosection segments), one card per study with its series and their status and
+  the OHIF link, the choices made before release, a summary of the methods with figures, the validation results,
+  the DICOMweb root with example code, and how to download the files.
+* **Updates:** the UIDs are deterministic and the store keeps instances by UID, so a regenerated series was
+  uploaded over its files in the bucket, the old series was deleted from the store by DICOMweb DELETE, and the
+  folder was imported again. This was done for the final regeneration (2026-12-02), and again for the four
+  Enhanced CT files of `e43bd2a`, which have new UIDs.
+* **Throughput:** upload at 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files; the
+  whole upload and import took about 70 minutes.
 
 ## Checks (2026-12-01 and -02)
 
 * **Completeness, through the proxy:** the store held exactly the 22 series, with every instance and frame:
   1734 (VHP-F CT), 1877 (VHP-M CT), 1730 (VHP-F colour) and 1878 (VHP-M colour) instances per single-frame
   series, and as many frames in each multi-frame instance. All were stamped with the commit that wrote them.
-* **The proxy:** metadata and the Part-10 file of an instance were byte-identical to what the store returned,
-  and writes were refused.
+* **Against the local files:** every bucket folder was identical in object count and bytes, with no extra
+  objects.
+* **The proxy:** its smoke test passed. Metadata and the Part-10 file of an instance were byte-identical to what
+  the store returned, and writes and paths outside the store were refused.
+* **Access:** a service account from another project, with no role in the store's project, read the store
+  directly.
 * **Frames:** frame 900 of VHP-M 1004 (fine Enhanced CT) and of VHP-M 1104 (realigned colour) each came back in
-  under 1 s.
+  under 1 s, at 929 × 984 × 2 and 680 × 405 × 3 bytes plus the multipart framing.
 * **OHIF:** the first look flagged the Enhanced CT series 1002/1004 as having no frame positions, because the
   store's metadata lacked their per-frame groups ("Enhanced CT and Google's DICOMweb metadata limit"). The
   replaced files were returned with them.
 
 ## Retrieval speed
 
-Whole-series retrieval ran at about 4 MB/s, through the proxy and from the store directly alike, so the limit is
-the Healthcare API's series retrieval. A 3.4 GB fine series or multi-frame file takes about 15 minutes. Single
-frames, as OHIF requests them, are fast (above).
+* **Whole series:** about 4 MB/s. VHP-M 1001 (1.09 GB) took 263 s through the proxy. A 30 s sample from the store
+  directly, with a token, was no faster (0.95 MB/s), so the limit is the Healthcare API's series retrieval, not
+  the proxy.
+* **So:** a fine series or a fine multi-frame file (3.4 GB) takes about 15 minutes, hence the proxy timeout.
+* **Frames:** one at a time, as OHIF requests them, they are fast (above).
 
 ## Viewers
 
-* **OHIF** reads a DICOMweb store directly and shows every series, colour and multi-frame included. It reads frame
+* **OHIF** reads the store directly and shows every series, colour and multi-frame included. It reads frame
   positions from the store's metadata, so an Enhanced CT shows as a volume only if its per-frame groups are under
   Google's ~1 MiB metadata limit.
 * **SlicerRAD-IDC** could not show these series from the review copy:
@@ -1242,6 +1301,33 @@ frames, as OHIF requests them, are fast (above).
   * it has no RGB volume path;
   * it holds the whole volume as a float32 GPU texture: 2.2 GB for the coarse CT, 6.9 GB for the fine, against
     its own budget of 0.75 GB.
+
+  Its links on the review page opened the IDC source CT of each study instead.
+
+## Reproduce
+
+With your own project, region, bucket, Healthcare dataset and store names:
+```
+P=<project>; L=<region>; B=gs://<bucket>; D=<dataset>; S=<store>
+gcloud storage buckets create $B --project $P --location $L --uniform-bucket-level-access
+gcloud healthcare datasets create $D --project $P --location $L
+gcloud healthcare dicom-stores create $S --dataset $D --project $P --location $L
+gcloud storage buckets add-iam-policy-binding $B --role roles/storage.objectViewer \
+    --member serviceAccount:service-$(gcloud projects describe $P --format='value(projectNumber)')@gcp-sa-healthcare.iam.gserviceaccount.com
+for s in VHP-F VHP-M; do                       # upload each folder, then import it into the store
+  BUCKET=$B STORE=$S DATASET=$D PROJECT=$P LOCATION=$L review/upload_import.sh \
+    work/ctdicom/$s/coarse/sf:ct/$s/coarse work/ctdicom/$s/coarse/mf:ct/$s/coarse \
+    work/ctdicom/$s/fine/sf:ct/$s/fine work/ctdicom/$s/fine/mf:ct/$s/fine \
+    work/xcdicom/$s/sf:xc/$s work/xcdicom/$s/mf:xc/$s work/xcdicom/$s/sf_aligned:xc/$s work/xcdicom/$s/mf_aligned:xc/$s \
+    work/xcdicom/$s/sf_shifted:xc/$s work/xcdicom/$s/mf_shifted:xc/$s work/xcdicom/$s/reg:xc/$s
+done
+gcp-dicomweb-proxy/deploy.sh $P <function> projects/$P/locations/$L/datasets/$D/dicomStores/$S   # public, read-only
+gcloud run services update <service> --region $L --project $P --timeout 3600   # deploy.sh sets 300 s
+gcloud healthcare dicom-stores add-iam-policy-binding $S --dataset $D \
+    --location $L --project $P --member allAuthenticatedUsers --role roles/healthcare.dicomViewer
+```
+To remove it: delete the proxy function and its service account, the Healthcare dataset (with the store), and
+the bucket.
 
 # Prior work
 

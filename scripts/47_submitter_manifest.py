@@ -8,7 +8,7 @@ operation `addition`, with the analyzed collection (`nlm_visible_human_project`)
 (the same value every instance carries in OtherClinicalTrialProtocolIDsSequence), the SOPInstanceUID, the path
 relative to the manifest's folder (the bucket root), and the lowercase hex MD5 of the file.
 
-Layout of the bucket: ct/<SUBJ>/<coarse|fine>/<sf|mf>/ and
+Layout of the bucket (review/upload_import.sh): ct/<SUBJ>/<coarse|fine>/<sf|mf>/ and
 xc/<SUBJ>/<sf|mf|sf_aligned|mf_aligned|sf_shifted|mf_shifted|reg>/.
 
 --bucket-md5: a listing of `<object name> <base64 md5>` lines (gcloud storage objects list ... --format=

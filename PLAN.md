@@ -155,10 +155,10 @@ the first release is a downsampled colour volume per subject, made from the IDC 
        which now also holds the full "Where the transformations are" and "Prior work". `CITATION.cff` added.
    * **Before the repository goes public** (it is cited by the Zenodo record and the IDC description, and is still
      private):
-     * **Review copy and staging buckets, done 2026-12-23** (user): their locations (proxy URL, store path,
-       project ids, service account, bucket names, review page) are out of PLAN.md and REPORT.md, and `review/`
-       is removed. They remain in the git history. Still to do: tear down the cloud resources, with the commands
-       in `git show 42778c7:PLAN.md`, "Review staging", "To remove it all".
+     * **Review copy and staging buckets, done 2026-12-23** (user): REPORT.md describes how they were set up and
+       used, without their names or addresses (proxy URL, store path, project ids, service account, bucket names,
+       review page), which remain only in the git history. Still to do: tear down the review copy ("Review copy"
+       below).
      * `idc-comet` is private, so its PR numbers in PLAN.md, REPORT.md and the descriptor do not resolve for
        readers.
      * `data/ct_headers.pkl` (item 9).
@@ -308,15 +308,15 @@ repository's decisions.
 
 Before the submission, all 22 final series were in a temporary Google Cloud DICOM store, with a read-only
 DICOMweb proxy and a review page with one OHIF link per study. The Enhanced CT series were replaced there on
-2026-12-02 by the files of `e43bd2a`. REPORT.md, "Review copy in Google Cloud", has the checks, the retrieval
-speed and the viewer findings.
+2026-12-02 by the files of `e43bd2a`. REPORT.md, "Review copy in Google Cloud", describes how it was set up and
+updated, what was checked, the retrieval speed and the viewer findings, with placeholders for the commands.
 
-* **Taken out of the text (user, 2026-12-23):** the data are in IDC, and the copy's locations, which only the
-  authors could use, would confuse readers. `review/` (the review page source and the upload script) is removed.
-  The locations, the setup and the teardown commands are in the git history: `git show 42778c7:PLAN.md` and
-  `git show 42778c7:REPORT.md`.
-* **Still to do:** tear down the cloud resources (proxy, service account, Healthcare dataset, the first staging
-  bucket) and the review page.
+* **No resource names or addresses in the text (user, 2026-12-23):** the copy served its purpose and will be
+  removed, and its locations, which only the authors could use, would confuse readers. The same holds for the
+  staging buckets of the IDC submission. `review/upload_import.sh` takes the bucket and store as parameters.
+* **For the teardown,** the names and the commands are in the git history: `git show 42778c7:PLAN.md`, "Review
+  staging", "Where everything is" and "To remove it all". Remove the proxy, its service account, the Healthcare
+  dataset, the first staging bucket and the review page. IDC's staging bucket is IDC's to keep or remove.
 * **SlicerRAD-IDC** could not show the series of the review copy; the user decided on 2026-12-01 to make no viewer
   changes for now.
 
