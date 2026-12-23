@@ -2,7 +2,8 @@
 
 Collection `nlm_visible_human_project` (IDC data release v25, `idc-index-data==25.0.5`).
 
-Prior work is listed, with links, in README.md, "Prior work". This report uses these short names for it:
+Prior work is listed, with links, under "Prior work" at the end of this report. This report uses these
+short names for it:
 * **the male technical report:** Spitzer V et al., *J Am Med Inform Assoc* 3(2):118–130, 1996,
   https://doi.org/10.1136/jamia.1996.96236280;
 * **the IDC conversion notes:** https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion;
@@ -51,7 +52,7 @@ knees and lower legs are missing. The complete 1 mm datasets are VHP-F and VHP-M
   the TableHeight difference (208.9 vs 171.9 mm).
 * `reports/ct_stitch_<SUBJ>.csv` (`48_ct_stitch_offsets.py`) lists, for each IDC series, these shifts and the
   translation in mm from the whole-body CT's patient coordinates to the series'. It checks them against the
-  whole-body CT DICOM and the IDC source positions. README.md, "Where the transformations are", lists all the
+  whole-body CT DICOM and the IDC source positions. "Where the transformations are", below, lists all the
   transformations of this repository.
 
 ## Result
@@ -1081,6 +1082,71 @@ done
 .venv/bin/python -I scripts/44_xc_ct_slicer_view.py VHP-M work/ctdicom work/xcct reports /tmp/VHP-M_xc_ct.png
 ```
 
+# Where the transformations are
+
+README.md, "Where the transformations are", lists them in short; this is the full account.
+
+Every geometric step from the IDC images to the derived series is a translation or an in-plane rigid transform.
+Each is saved in `reports/`, stated in the DICOM, or both. `<S>` is `VHP-F` or `VHP-M`; mm are LPS patient
+coordinates, px are (row, column) pixels.
+
+**Whole-body CT (series 1001–1004)**
+
+* **Stitching** (`04`, `25`): one translation per IDC CT series, with no rotation. In plane it is a whole number of
+  0.9375 mm pixels, found by cross-correlating the two slices adjacent across each junction. Along z it follows the
+  NLM image number.
+  * `reports/ct_stitch_<S>.csv` (`48`): for each IDC series, the NLM images it supplies, its shift at the junction
+    and relative to the first series in pixels, and t in mm, with p_series = p_wholebody + t. `48` checks t against
+    series 1001 and the positions of the IDC source instances.
+  * DICOM: series 1001–1004 are in the patient coordinates of the first IDC series, in a new Frame of Reference.
+    Each single-frame slice references the IDC instance it was made from. The Enhanced CT names each frame's NLM
+    image in Frame Label; its source is that of the single-frame slice at the same position.
+* **In-plane resampling** (`25`), from the pixel spacing of each source series to that of the grid:
+  * `reports/ct_grid_build.csv`: for each subject, grid and source pixel spacing, the scale factor, the sigma of the
+    Gaussian smoothing applied before reducing, and whether the slices are copied exactly.
+  * DICOM: DerivationDescription and ImageComments of each single-frame slice state the source and target spacing.
+    The Enhanced CT's shared DerivationDescription gives the spacings once for the series, and Frame Type value 4
+    of each frame says whether it was copied (NONE) or resampled (RESAMPLED).
+
+**Colour cryosections (series 1101–1107)**
+
+* **3 × 3 block mean** (`33`): pixel (r, c) is the mean of source pixels 3r…3r+2, 3c…3c+2. VHP-F also averages the
+  three photos of each mm. There are no parameters to save. Series 1101/1102 keep the Frame of Reference of the IDC
+  photos, and ImagePositionPatient and PixelSpacing (0.99 mm) place the new pixels.
+* **Realignment** (`37`–`41`, `46`): one in-plane rigid transform G per segment of slices,
+  aligned(p) = acquired(G p), with G the identity for the reference segment.
+  * `reports/xc_realign_segments_<S>.csv` (`46`) holds **the transforms applied**. For each segment it gives the
+    slices, theta, (dy, dx), the centre C, the 2 × 3 pixel matrix g, and the same transform in patient coordinates,
+    l. `46` shows how to apply them, and checks that applying them to series 1101 reproduces 1103 exactly.
+  * How they were obtained:
+    * `reports/xc_slice_shifts_<S>.csv` (`37`): the shift between each pair of neighbouring slices. This is a survey;
+      it is not applied.
+    * `reports/xc_align_events_<S>.csv` (`38`): the events, which are jumps of the picture and block boundaries, that
+      split the stack into segments, with a first estimate of each.
+    * `reports/xc_boundaries_<S>.csv` (`40`): the transform S across each event, a rotation theta about
+      (c_row, c_col) and a shift (dy, dx), and whether it came from clean slices or from DU. Then G_B = S G_A.
+      For VHP-F, the columns `du_theta`, `du_dy` and `du_dx` hold the University of Denver's block transforms (`39`;
+      `reports/xc_du_offsets_VHP-F.png`). `reports/xc_boundary_pairs_<S>.csv` holds the fit for each pair of slices.
+    * `reports/xc_realign_<S>.csv`: the NCC across each event, before and after.
+  * DICOM: in 1103 and 1105, DerivationDescription and ImageComments of each slice give its segment, theta, (dy, dx)
+    and C. In the multi-frame 1104 and 1106, ImageComments lists every segment with its frames and transform.
+* **Shift to the CT** (`43`, `45`): one translation t of the realigned volume, with no rotation. z comes from the NLM
+  numbering, and x and y from mutual information.
+  * `reports/xc_ct_translation_<S>.json`: `t_mm` (ITK convention, p_xc = p_ct + t) and `ipp_shift_mm` = −t, to
+    0.01 mm. These are the values series 1105–1107 use. The file also holds the fits per body region, and a fit
+    with in-plane rotation kept for comparison. `reports/xc_ct_translation_<S>.png` shows the fit.
+  * `43` also writes t as an ITK transform, `work/xcct/<S>_xc_to_ct_translation.tfm`, which is not in git and
+    holds t unrounded (within 0.005 mm of the JSON). To write the value the DICOM uses as an ITK transform:
+    ```
+    .venv/bin/python -I -c "import json, SimpleITK as sitk; s = 'VHP-M'; t = json.load(open(f'reports/xc_ct_translation_{s}.json'))['t_mm']; sitk.WriteTransform(sitk.TranslationTransform(3, t), f'{s}_xc_to_ct_translation.tfm')"
+    ```
+    As the parent transform of the realigned colour volume (1103) in 3D Slicer, it places that volume on the CT
+    (`44`).
+  * DICOM: series 1105/1106 are 1103/1104 with ImagePositionPatient shifted by −t, which DerivationDescription
+    states. Series 1107, a Spatial Registration object, holds 4 × 4 matrices into the CT's Frame of Reference: a
+    translation by −t from that of 1103/1104, and the identity from that of 1105/1106.
+    `reports/xc_ct_registration_validation_<S>.csv` holds its validation.
+
 # Final regeneration (2026-12-02)
 
 Every series was regenerated from one clean commit, `73d0131`, for release. That is 22 series: CT 1001–1004 and
@@ -1262,3 +1328,44 @@ gcloud healthcare dicom-stores add-iam-policy-binding review-2026-12 --dataset v
 ```
 Upload ran at 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files; the whole
 upload and import took about 70 minutes.
+
+# Prior work
+
+Earlier work this repository builds on, or checks itself against:
+
+* **The Visible Human Project** of the U.S. National Library of Medicine:
+  https://www.nlm.nih.gov/research/visible/visible_human.html. The original files are at
+  https://data.lhncbc.nlm.nih.gov/public/Visible-Human/.
+* **Spitzer V, Ackerman MJ, Scherzinger AL, Whitlock D.** The Visible Human Male: a technical report.
+  *J Am Med Inform Assoc* 3(2):118–130, 1996. [doi:10.1136/jamia.1996.96236280](https://doi.org/10.1136/jamia.1996.96236280).
+  It describes the acquisition: blocks, kerf-loss placeholders, and the numbering by which CT and anatomic slices
+  correspond. Our CT shift takes its z from that numbering.
+* **The conversion of the originals to DICOM for IDC:**
+  https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion. It records the decisions
+  behind the IDC series our data are derived from; see PLAN.md, "Review of the IDC conversion notes".
+* **University of Denver musculoskeletal models** (Andreassen et al. 2023, above). Their aligned VHP-F
+  cryosection stack supplies two block transforms of our realigned colour series.
+* **BoneHub, visible-human-3d-models**, https://huggingface.co/datasets/BoneHub/visible-human-3d-models
+  ([doi:10.57967/hf/10464](https://doi.org/10.57967/hf/10464)), CC BY 4.0: bone labels on the DU aligned CT,
+  used in "Per-bone labelmaps from BoneHub" above. Not part of the released dataset.
+* **VOXEL-MAN, Segmented Internal Organs of the Visible Human Male**, Höhne et al.:
+  [doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019), CC BY 4.0.
+  * More than 200 labelled objects of the torso, 1 mm isotropic, NLM mm 1256–2029.
+  * The VHP-M cryosections were downscaled and aligned to the frozen CT, so this is earlier cryosection-to-CT
+    alignment.
+  * Described in Höhne KH et al., *Methods Inf Med* 40(2):83–89, 2001,
+    [doi:10.1055/s-0038-1634481](https://doi.org/10.1055/s-0038-1634481), and Pommert A et al., *Med Image
+    Anal* 5(3):221–228, 2001, [doi:10.1016/S1361-8415(01)00044-5](https://doi.org/10.1016/S1361-8415(01)00044-5).
+  * Converting it to DICOM is a future item (PLAN.md).
+* **Thoma GR, Long LR.** Compressing and transmitting Visible Human images. *IEEE MultiMedia* 4(2):36–45, 1997.
+  [doi:10.1109/93.591160](https://doi.org/10.1109/93.591160). Lossless compression of the colour images gives
+  about 2:1. Cited by the IDC conversion notes.
+* **Tools:**
+  * [dicom3tools](https://www.dclunie.com/dicom3tools.html) (dciodvfy, dcentvfy);
+  * [pydicom](https://github.com/pydicom/pydicom), [highdicom](https://github.com/ImagingDataCommons/highdicom),
+    [SimpleITK](https://simpleitk.org);
+  * [3D Slicer](https://www.slicer.org), with the [slicer-skill](https://github.com/pieper/slicer-skill) MCP
+    server;
+  * [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy) for the review copy.
+  * The DCMTK/dcmqi defect with BINARY segmentation frames that start mid-byte is
+    [dcmqi issue 341](https://github.com/QIICR/dcmqi/issues/341).
