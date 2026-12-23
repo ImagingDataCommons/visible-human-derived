@@ -40,8 +40,8 @@ full git history (`git filter-repo --subdirectory-filter`). Commits before that 
 | IDC cryosection (XC) headers, and matching the IDC slices to the DU cryosection stack (`30`–`32`) | **paused 2026-11-28**. VHP-M and VHP-F are mapped exactly; the VHP-F lower legs were resolved on 2026-11-30 by `39`: DU rotated that block by 1.56°. See "Cryosection-first", B |
 | Downsampled colour cryosection volumes as DICOM, released with the CT (`33`–`35`) | **converted and validated (2026-11-28)**. Both subjects: 1 mm volume, sf and mf DICOM, all checks pass. Viewer checks and the final regeneration remain. See "Downsampled colour cryosections as DICOM" and REPORT.md "Colour cryosections as DICOM" |
 | Realigned colour cryosections, new series 1103/1104 (`37`–`42`, `34`/`35 --aligned`) | **converted and validated (2026-11-30)**. Viewer checks and the final regeneration remain. Piecewise rigid: DU's VHP-F block transforms where DU has them, estimates from clean slices elsewhere. See "Realigned colour series" and REPORT.md "Realigned colour cryosections" |
-| Review staging: all 16 series in a Google Cloud DICOM store, a public DICOMweb proxy, OHIF links and a review page (`review/`) | **set up 2026-12-01**. The review itself is pending. Every resource is listed in "Review staging" below |
-| Colour cryosections shifted to the CT: series 1105/1106 and a Spatial Registration object, series 1107 (`43`–`45`) | **converted and validated 2026-12-01**, with z from the NLM numbering (decision A of "Review of the IDC conversion notes"). One translation per subject, checked in Slicer by the user (the free-z version, 0.9/2.1 mm away in z). Not yet in the review store. REPORT.md "Colour cryosections shifted to the CT" |
+| Review copy: the series in a temporary Google Cloud DICOM store, a read-only DICOMweb proxy, OHIF links and a review page | **used 2026-12-01 to -02** for the OHIF check before the submission. Its locations were taken out of the repository text on 2026-12-23; see "Review copy" below |
+| Colour cryosections shifted to the CT: series 1105/1106 and a Spatial Registration object, series 1107 (`43`–`45`) | **converted and validated 2026-12-01**, with z from the NLM numbering (decision A of "Review of the IDC conversion notes"). One translation per subject, checked in Slicer by the user (the free-z version, 0.9/2.1 mm away in z). REPORT.md "Colour cryosections shifted to the CT" |
 
 **Change of direction (2026-11-28).** The user postponed all work on the DU cryosection volume and the DU
 segmentations: Cryosection-first A–E, the DU → CT registration, and the DU SEGs. The cryosection deliverable for
@@ -72,8 +72,8 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      (`73d0131`) of the 18 unchanged series.
    * **Not run:** the Slicer checks (`29` for the CT, `36` for the colour). `29` passed on the earlier files of
      the same geometry, and `36` still needs `--aligned`/`--shifted` support.
-3. **OHIF check**, started 2026-12-02: both forms, including MPR. All 22 final series are in the review store, with
-   one OHIF link per study on the review page (see "Review staging"). https://viewer.ohif.org/local, where files
+3. **OHIF check**, started 2026-12-02: both forms, including MPR. All 22 final series were in the review copy, with
+   one OHIF link per study (see "Review copy"). https://viewer.ohif.org/local, where files
    stay in the browser, remains an option for local files.
    * **Found and fixed:** 1002/1004 showed as "not a reconstructable 3D volume", because the store's metadata
      lacked their per-frame groups. They have been replaced (step 2), and the store now returns those groups.
@@ -97,7 +97,6 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      * SeriesDescription of 1105/1106, "…, realigned to CT, …", shortened to fit 64 characters;
      * whether to do anything about the three photo-number cards in every VHP-F slice (REPORT.md, "What is
        produced"): cosmetic; the options are one photo per mm or masking the card.
-   * Add 1105–1107 to the review store and page (PLAN "Review staging"), if wanted.
 6. **SEGs on the CT grids:**
    * With both grids kept, ask whether a SEG goes on one grid or on both. All four CT series share one Frame of
      Reference, so a SEG on either grid overlays both.
@@ -124,7 +123,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
          https://doi.org/10.1016/S1361-8415(01)00044-5.
      * **IDC's intent:** the record says IDC plans to harmonize and ingest it, next to IDC's Visible Human record
        (https://doi.org/10.5281/zenodo.12690049). Coordinate with that.
-     * **Also seen:** `gs://af-visible-human-voxel-man/VOXEL-MAN/` (idc-external-031, 1.66 GB) holds
+     * **Also seen:** a copy in the author's Google Cloud storage (1.66 GB) holds
        `segmented-internal-organs/`, a `segmented-head-and-neck/` that is not in the Zenodo record, a README, an
        object list and a licence notice PDF. Not yet read.
      * **Questions to settle:**
@@ -153,9 +152,10 @@ the first release is a downsampled colour volume per subject, made from the IDC 
        which now also holds the full "Where the transformations are" and "Prior work". `CITATION.cff` added.
    * **Before the repository goes public** (it is cited by the Zenodo record and the IDC description, and is still
      private):
-     * The review copy: the proxy URL, store path, project ids and service account are in PLAN.md, REPORT.md and
-       `review/`. Tear the review copy down (commands under "Review staging") or keep it, and decide whether to
-       leave those details in the public text.
+     * **Review copy and staging buckets, done 2026-12-23** (user): their locations (proxy URL, store path,
+       project ids, service account, bucket names, review page) are out of PLAN.md and REPORT.md, and `review/`
+       is removed. They remain in the git history. Still to do: tear down the cloud resources, with the commands
+       in `git show 42778c7:PLAN.md`, "Review staging", "To remove it all".
      * `idc-comet` is private, so its PR numbers in PLAN.md and REPORT.md do not resolve for readers.
      * `data/ct_headers.pkl` (item 9).
      * Tag a release, and optionally archive it on Zenodo through the GitHub integration, which gives the code its
@@ -172,13 +172,7 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      * **Description** (user's review, 2026-12-02): written as content already in IDC; it cites this
        repository as reference [6]; `zenodo.manifests: []` makes the Zenodo description carry the IDC
        introduction and the Acknowledgments section with the IDC funding statement.
-     * The submitter manifest is at `gs://vhp_wholebody_volumes/vhp_wholebody_volumes-v26.csv`
-       (18058 additions), written by `47`.
-     * **Staging bucket moved** (user, 2026-12-03): ETL stages from `idc-converted-data`, so the files were
-       copied from `gs://visible-human-derived-review` (`idc-external-031`) to `gs://vhp_wholebody_volumes` in
-       `idc-converted-data`, named after the collection id as the other buckets there are. Same 18059 objects,
-       names and MD5s; the manifest's hash is unchanged. idc-comet's validator now checks the project of every
-       manifest's bucket (rule 25, ImagingDataCommons/idc-comet#85).
+     * The submitter manifest (18058 additions) was written and checked by `47` (REPORT.md, "IDC submission").
      * Zenodo creators, citation, record ID and version DOI: confirmed in the published record (above).
      * This repository must be public when the analysis result is, since its description cites it.
    * Release this repository, `visible-human-derived`, together with the data.
@@ -306,91 +300,21 @@ repository's decisions.
     This is consistent with Thoma GR, Long LR, *IEEE MultiMedia* 4(2):36–45, 1997,
     https://doi.org/10.1109/93.591160, cited there.
 
-## Review staging (2026-12-01)
+## Review copy (2026-12-01 to -02)
 
-All 22 final series are in a Google Cloud DICOM store for review: CT 1001–1004 and colour 1101–1107 of both
-subjects, 35.7 GB, from the final regeneration (commit `73d0131`). Everything is in project `idc-external-031`,
-region `us-central1`.
+Before the submission, all 22 final series were in a temporary Google Cloud DICOM store, with a read-only
+DICOMweb proxy and a review page with one OHIF link per study. The Enhanced CT series were replaced there on
+2026-12-02 by the files of `e43bd2a`. REPORT.md, "Review copy in Google Cloud", has the checks, the retrieval
+speed and the viewer findings.
 
-* **Refreshed 2026-12-02.**
-  * The 16 series first staged on 2026-12-01 were deleted by DICOMweb DELETE. Each is a long-running operation,
-    and the UIDs were unchanged.
-  * Then all 22 folders were uploaded and imported (`review/upload_import.sh`).
-* **Enhanced CT replaced later on 2026-12-02:**
-  * the four files of `e43bd2a` (new UIDs) were uploaded over the old ones in the bucket and imported;
-  * the old 1002/1004 series were then deleted from the store by DICOMweb DELETE;
-  * the store's metadata of each new file has its per-frame groups.
-* **Checked through the proxy:** the store holds exactly the 22 series, with full instance and frame counts, all
-  stamped `73d0131` and `Imaging Data Commons`.
-* **Checked against the local files:** every bucket folder is identical in object count and bytes, with no extra
-  objects.
-* **The review page** (version 7) lists all 22 series and has a "Download the files" section for the bucket. REPORT.md, "Review copy in Google Cloud", has the same locations with who can read each,
-the checks, the retrieval speed, the viewer findings and the setup commands. This section adds what is needed to
-operate it.
-
-### Where everything is
-
-| Resource | Location | Notes |
-|---|---|---|
-| Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd | Shared with anyone who has the link. Source: `review/index.html` |
-| DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | `roles/healthcare.dicomViewer` for `allAuthenticatedUsers` (user, 2026-12-01) and for the proxy's service account |
-| Healthcare dataset | `visible-human-derived` | Holds only this store |
-| Staging bucket | `gs://vhp_wholebody_volumes`, in project `idc-converted-data` | IDC's staging for v26, and the same files the store was imported from: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/` and `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/`. A copy (2026-12-03) of `gs://visible-human-derived-review` in `idc-external-031`, which the store was imported from and which still exists. `roles/storage.objectViewer` for the members of `idc-external-031` (owners, editors and viewers; read only), for the reviewer given access on 2026-12-02 (the review page tells others to ask), and for the Healthcare service agent `service-293449031882@gcp-sa-healthcare.iam.gserviceaccount.com` |
-| Public DICOMweb root | https://us-central1-idc-external-031.cloudfunctions.net/visible_human_derived_proxy | Read-only, no sign-in, CORS open. Cloud Run function `visible_human_derived_proxy` (Cloud Run service `visible-human-derived-proxy`), deployed with `deploy.sh` of `~/github/gcp-dicomweb-proxy` |
-| Proxy service account | `dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com` | Can only read the store |
-| OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
-| Upload script | `review/upload_import.sh` | Uploads series folders to the bucket and imports each into the store |
-
-The four studies are the IDC studies the series belong to:
-* VHP-F CT `1.3.6.1.4.1.5962.1.2.370.1672334394.26545`;
-* VHP-M CT `1.3.6.1.4.1.5962.1.2.32.1672334394.26545`;
-* VHP-F colour `1.3.6.1.4.1.5962.1.2.0.1677425356.1733`;
-* VHP-M colour `1.3.6.1.4.1.5962.1.2.0.1672334394.26545`.
-
-The store holds only the derived series, not IDC's.
-
-### Notes
-
-* **Proxy timeout:** 3600 s, not `deploy.sh`'s 300 s.
-  * Whole-series retrieval runs at about 4 MB/s, from the store directly as well, so a 3.4 GB fine series or
-    multi-frame file takes about 15 minutes.
-  * It was set with
-    `gcloud run services update visible-human-derived-proxy --region us-central1 --project idc-external-031 --timeout 3600`.
-  * Re-running `deploy.sh` resets it to 300 s; run the update again afterwards.
-* **Public means public:** anyone with the proxy URL can read the store, and `idc-external-031` pays the egress.
-* **SlicerRAD-IDC cannot show these series.** It reads image series only from IDC's S3 buckets (`?dicomweb=`
-  adds SEGs only), has no RGB path, and holds the whole volume as a float32 GPU texture.
-  * The user decided on 2026-12-01: no viewer changes for now. OHIF is the viewer for the store's series.
-  * The SlicerRAD-IDC links on the page (https://fedorov.github.io/SlicerRAD-IDC/) open the IDC source CT of each
-    study.
-* **Checked on 2026-12-01:** see REPORT.md, "Review copy in Google Cloud". Not done: opening the OHIF links in a
-  browser.
-* **The review page:**
-  * Its series table shows store status from `IN_STORE` in the page script.
-  * To update it, publish `review/index.html` with Claude Code's Artifact tool, passing the page URL above and
-    two figure files: `img/ct-grid-crops-vhp-f.png` from `reports/ct_grid_crops_VHP-F.png`, and
-    `img/xc-realign-detail-vhp-m.png` from `reports/xc_realign_detail_VHP-M.png`.
-
-### After the final regeneration
-
-The regenerated files keep their UIDs, and the store keeps instances by UID. So either delete the old series
-first (DICOMweb `DELETE .../dicomWeb/studies/<study>/series/<series>` with an access token), or import into a new
-store and redeploy the proxy for it. Then run, for example:
-```
-review/upload_import.sh work/ctdicom/VHP-F/coarse/sf:ct/VHP-F/coarse work/xcdicom/VHP-M/sf_aligned:xc/VHP-M
-```
-Throughput on 2026-12-01: 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files.
-
-### To remove it all
-
-```
-gcloud functions delete visible_human_derived_proxy --region us-central1 --project idc-external-031
-gcloud iam service-accounts delete dwp-visible-human-derived-3a39@idc-external-031.iam.gserviceaccount.com --project idc-external-031
-gcloud healthcare datasets delete visible-human-derived --location us-central1 --project idc-external-031
-gcloud storage rm -r gs://visible-human-derived-review   # the original staging bucket, copied to gs://vhp_wholebody_volumes
-```
-The review page is deleted separately, from claude.ai. `gs://vhp_wholebody_volumes` is IDC's staging for the
-release, in `idc-converted-data`, and is not removed with the review copy.
+* **Taken out of the text (user, 2026-12-23):** the data are in IDC, and the copy's locations, which only the
+  authors could use, would confuse readers. `review/` (the review page source and the upload script) is removed.
+  The locations, the setup and the teardown commands are in the git history: `git show 42778c7:PLAN.md` and
+  `git show 42778c7:REPORT.md`.
+* **Still to do:** tear down the cloud resources (proxy, service account, Healthcare dataset, the first staging
+  bucket) and the review page.
+* **SlicerRAD-IDC** could not show the series of the review copy; the user decided on 2026-12-01 to make no viewer
+  changes for now.
 
 ## Whole-body CT as DICOM (since 2026-11-25)
 

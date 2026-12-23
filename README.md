@@ -95,7 +95,6 @@ This repository contains no source images. Prior work is listed at the end of [R
 | `scripts/vhp.py` | Shared helpers |
 | `reports/` | QC tables, transforms and figures |
 | `docs/diagram/` | The figure above, its source and its render script |
-| `review/` | The review copy of the series before release |
 
 The other scripts are exploratory work that is not part of the dataset. REPORT.md describes them.
 
