@@ -151,8 +151,9 @@ the first release is a downsampled colour volume per subject, made from the IDC 
        `nci-idc`. Files: the IDC manifests `vhp_wholebody_volumes-idc_v26-dcf.dcf`, `-gcs.s5cmd` and `-aws.s5cmd`.
        Related identifiers: `isDerivedFrom` 10.5281/zenodo.12690049; cites Spitzer 1996, Andreassen 2023 and the
        IDC paper; references the DU dataset.
-     * The README has a "The released data" section, with a diagram of how the new series relate to the IDC
-       series, the download, and the citation. `CITATION.cff` added.
+     * The README (shortened 2026-12-22) introduces the dataset: its series, a figure of how they relate to the
+       IDC series, the download, the citation, and where the transformations are. The details are in REPORT.md,
+       which now also holds the full "Where the transformations are" and "Prior work". `CITATION.cff` added.
    * **Before the repository goes public** (it is cited by the Zenodo record and the IDC description, and is still
      private):
      * The review copy: the proxy URL, store path, project ids and service account are in PLAN.md, REPORT.md and
@@ -161,8 +162,9 @@ the first release is a downsampled colour volume per subject, made from the IDC 
      * `idc-comet` is private, so its PR numbers in PLAN.md, REPORT.md and the descriptor do not resolve for
        readers.
      * `data/ct_headers.pkl` (item 9).
-     * Merge `descriptor` into `main`, tag a release, and optionally archive it on Zenodo through the GitHub
-       integration, which gives the code its own DOI (descriptor's "Code Availability" TODO).
+     * Merge PR #2 (`release-v26`: README, figure, CITATION.cff) into `main`, then `descriptor`; tag a release,
+       and optionally archive it on Zenodo through the GitHub integration, which gives the code its own DOI
+       (descriptor's "Code Availability" TODO).
    * Zenodo: concept DOI `10.5281/zenodo.24544425`, reserved; it is already written into every instance.
    * IDC submission: ImagingDataCommons/idc-comet#83 (2026-12-02), against `release/v26`. It adds the
      analysis result `vhp_wholebody_volumes` (`collections/analysis/vhp_wholebody_volumes.yaml`).
