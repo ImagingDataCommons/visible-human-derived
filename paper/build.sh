@@ -6,7 +6,8 @@
 #
 # Needs pandoc >= 3.1.2. The PDF needs a PDF engine. It uses typst if it is installed (pandoc
 # --pdf-engine=typst), otherwise tectonic, otherwise xelatex. The citation style is
-# csl/nature.csl (CC BY-SA 3.0, from the Citation Style Language project).
+# csl/nature-doi-url.csl, adapted from csl/nature.csl (CC BY-SA 3.0, from the Citation Style Language project):
+# it ends every reference with its DOI, or with its URL and access date, and gives software its version and URL.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -20,7 +21,7 @@ common=(
   --lua-filter=filters/include.lua
   --citeproc
   --bibliography=references.bib
-  --csl=csl/nature.csl
+  --csl=csl/nature-doi-url.csl
   --resource-path=.:figures:tables
   --fail-if-warnings
 )

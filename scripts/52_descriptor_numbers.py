@@ -2,7 +2,7 @@
 
 Every number in paper/descriptor.md (outside code, comments, citations and the generated tables) is looked up
 in the sources: REPORT.md, README.md, PLAN.md, paper/tables/*, reports/*.csv|json and the view ranges of
-scripts/42_xc_realign_detail.py. An integer must occur
+scripts/42_xc_realign_detail.py, and paper/figures/figures.json (what each figure shows, from 51). An integer must occur
 there as written; a decimal must equal a source value rounded to the same number of places. Numbers that are
 not found are listed with their line, for a reader to check by hand. Matching is a typo net, not proof: a
 number found in a source may still be used in the wrong place.
@@ -74,6 +74,7 @@ def source_values(root):
     files += sorted((root / "paper/tables").glob("*"))
     files += sorted((root / "reports").glob("*.csv")) + sorted((root / "reports").glob("*.json"))
     files += [root / "scripts/42_xc_realign_detail.py"]    # the slice ranges of the realignment figure
+    files += sorted((root / "paper/figures").glob("*.json"))  # what the figures show (51)
     ints, decs = set(), []
     for f in files:
         text = f.read_text(encoding="utf-8", errors="replace")

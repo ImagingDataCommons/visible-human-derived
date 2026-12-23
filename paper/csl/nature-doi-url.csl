@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="sort-only" default-locale="en-GB">
+  <info>
+    <title>Nature, with DOI or URL in every entry (VHP-WholeBody-Volumes descriptor)</title>
+    <id>https://github.com/ImagingDataCommons/visible-human-derived/paper/csl/nature-doi-url.csl</id>
+    <link href="http://www.zotero.org/styles/nature" rel="template"/>
+    <link href="https://www.nature.com/nature/for-authors/formatting-guide" rel="documentation"/>
+    <author>
+      <name>Michael Berkowitz</name>
+      <email>mberkowi@gmu.edu</email>
+    </author>
+    <contributor>
+      <name>Patrick O'Brien</name>
+      <email>citationstyler@gmail.com</email>
+    </contributor>
+    <category citation-format="numeric"/>
+    <category field="science"/>
+    <category field="generic-base"/>
+    <issn>0028-0836</issn>
+    <eissn>1476-4687</eissn>
+    <summary>Adapted from the Nature style (http://www.zotero.org/styles/nature, updated 2025-09-10). Changes: every
+      entry ends with its DOI as https://doi.org/..., or, without a DOI, its URL and access date; software also gives
+      its URL next to its DOI; the version and note of an entry are printed; preprints are marked.</summary>
+    <updated>2026-12-23T00:00:00+00:00</updated>
+    <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
+  </info>
+  <macro name="title">
+    <choose>
+      <if type="bill book graphic legal_case legislation motion_picture report song" match="any">
+        <text variable="title" font-style="italic" text-case="title"/>
+      </if>
+      <else>
+        <text variable="title"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="author">
+    <names variable="author">
+      <name sort-separator=", " delimiter=", " and="symbol" initialize-with=". " delimiter-precedes-last="never" name-as-sort-order="all"/>
+      <label form="short" prefix=", "/>
+      <et-al font-style="italic"/>
+    </names>
+  </macro>
+  <macro name="version">
+    <choose>
+      <if variable="version">
+        <text variable="version" prefix="Version "/>
+      </if>
+    </choose>
+  </macro>
+  <macro name="link">
+    <choose>
+      <if variable="DOI">
+        <group>
+          <text variable="DOI" prefix="https://doi.org/"/>
+          <choose>
+            <if type="software">
+              <text variable="URL" prefix="; "/>
+            </if>
+          </choose>
+        </group>
+      </if>
+      <else-if variable="URL">
+        <group delimiter=" ">
+          <text variable="URL"/>
+          <date variable="accessed" prefix="(accessed " suffix=")">
+            <date-part name="day" suffix=" "/>
+            <date-part name="month" suffix=" "/>
+            <date-part name="year"/>
+          </date>
+        </group>
+      </else-if>
+    </choose>
+  </macro>
+  <macro name="issuance">
+    <choose>
+      <if type="bill book graphic legal_case legislation motion_picture song thesis chapter paper-conference report" match="any">
+        <group delimiter=", " prefix="(" suffix=")">
+          <text variable="publisher" form="long"/>
+          <text variable="publisher-place"/>
+          <date variable="issued">
+            <date-part name="year"/>
+          </date>
+        </group>
+      </if>
+      <else-if type="article manuscript" match="any">
+        <group delimiter=" ">
+          <text term="preprint" text-case="capitalize-first"/>
+          <text term="at"/>
+          <text variable="publisher"/>
+          <date date-parts="year" form="text" variable="issued" prefix="(" suffix=")"/>
+        </group>
+      </else-if>
+      <else-if type="dataset software webpage post post-weblog" match="any">
+        <group delimiter=" ">
+          <text variable="publisher"/>
+          <date date-parts="year" form="text" variable="issued" prefix="(" suffix=")"/>
+        </group>
+      </else-if>
+      <else>
+        <date variable="issued" prefix="(" suffix=")">
+          <date-part name="year"/>
+        </date>
+      </else>
+    </choose>
+  </macro>
+  <macro name="container-title">
+    <choose>
+      <if type="article-journal">
+        <text variable="container-title" font-style="italic" form="short"/>
+      </if>
+      <else>
+        <text variable="container-title" font-style="italic"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="editor">
+    <choose>
+      <if type="chapter paper-conference" match="any">
+        <names variable="editor" prefix="(" suffix=")">
+          <label form="short" suffix=" "/>
+          <name and="symbol" delimiter-precedes-last="never" initialize-with=". " name-as-sort-order="all"/>
+        </names>
+      </if>
+    </choose>
+  </macro>
+  <macro name="volume">
+    <choose>
+      <if type="article-journal" match="any">
+        <text variable="volume" font-weight="bold" suffix=","/>
+      </if>
+      <else>
+        <group delimiter=" ">
+          <label variable="volume" form="short"/>
+          <text variable="volume"/>
+        </group>
+      </else>
+    </choose>
+  </macro>
+  <citation collapse="citation-number">
+    <sort>
+      <key variable="citation-number"/>
+    </sort>
+    <layout vertical-align="sup" delimiter=",">
+      <text variable="citation-number"/>
+    </layout>
+  </citation>
+  <bibliography et-al-min="6" et-al-use-first="1" second-field-align="flush" entry-spacing="0" line-spacing="2">
+    <layout>
+      <text variable="citation-number" suffix="."/>
+      <group delimiter=" ">
+        <text macro="author" suffix="."/>
+        <text macro="title" suffix="."/>
+        <text macro="version" suffix="."/>
+        <group delimiter=" " suffix=".">
+          <choose>
+            <if type="chapter paper-conference" match="any">
+              <text term="in"/>
+            </if>
+            <else-if type="article-journal" variable="status" match="all">
+              <group delimiter=" ">
+                <text term="preprint" text-case="capitalize-first"/>
+                <text term="at"/>
+              </group>
+            </else-if>
+          </choose>
+          <text macro="container-title"/>
+          <text macro="editor"/>
+          <text macro="volume"/>
+          <text variable="page"/>
+          <text macro="issuance"/>
+        </group>
+        <text variable="note" suffix="."/>
+        <text macro="link"/>
+      </group>
+    </layout>
+  </bibliography>
+</style>

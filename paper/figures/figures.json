@@ -1,0 +1,82 @@
+{
+ "fig2": {
+  "VHP-F": {
+   "coronal_row": 302,
+   "sagittal_column": 259,
+   "junction_slices": [
+    985
+   ]
+  },
+  "VHP-M": {
+   "coronal_row": 273,
+   "sagittal_column": 261,
+   "junction_slices": [
+    844,
+    1653
+   ]
+  }
+ },
+ "fig3": {
+  "Head": {
+   "nlm_image": 1125,
+   "native_spacing_mm": 0.488281,
+   "centre_mm": [
+    -47.85,
+    -14.16
+   ]
+  },
+  "Leg": {
+   "nlm_image": 2362,
+   "native_spacing_mm": 0.722656,
+   "centre_mm": [
+    -77.89,
+    20.37
+   ]
+  },
+  "Trunk": {
+   "nlm_image": 1691,
+   "native_spacing_mm": 0.9375,
+   "centre_mm": [
+    -18.75,
+    38.44
+   ]
+  }
+ },
+ "fig4": {
+  "subject": "VHP-M",
+  "nlm_mm": [
+   1181,
+   1460
+  ],
+  "coronal_row": 200,
+  "sagittal_column": 340,
+  "events": [
+   1230,
+   1252,
+   1360,
+   1390,
+   1416
+  ]
+ },
+ "fig5": {
+  "square_mm": 100.0,
+  "VHP-F": {
+   "t_mm": [
+    358.54,
+    -158.87,
+    -963.33
+   ],
+   "coronal_ct_row": 267,
+   "sagittal_ct_column": 255
+  },
+  "VHP-M": {
+   "t_mm": [
+    336.59,
+    -165.95,
+    -986.0
+   ],
+   "coronal_ct_row": 263,
+   "sagittal_ct_column": 270
+  }
+ }
+}

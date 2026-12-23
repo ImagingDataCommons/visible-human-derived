@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!--
+  Source of paper/figures/fig1_structure.png, Figure 1 of the descriptor: a simplified version of the README
+  figure (docs/diagram/structure.html), drawn for the 6.0 in text width of the PDF: 1000 px here are 6.0 in
+  there, so 16 px is about 7 pt. No title or legend; the caption explains the figure.
+  Render: paper/figures/src/render.sh (headless Chrome, 3x, cropped to the figure).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VHP-WholeBody-Volumes: structure (descriptor Figure 1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+  :root {
+    --ink: #111827; --muted: #4b5563; --faint: #6b7280; --navy: #1b2559; --dash: #7c3aed;
+    --f1: #2563eb; --f1-bg: #e8effd; --f2: #475569; --f2-bg: #e7ebf0;
+    --f3: #0f766e; --f3-bg: #dff3ef; --f4: #be185d; --f4-bg: #fce7f1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  body { font-family: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+         -webkit-font-smoothing: antialiased; }
+  .page { width: 1000px; padding: 26px 30px 18px 22px; }
+  .board { position: relative; display: grid;
+           grid-template-columns: 196px 104px 1fr 96px 1fr 96px 1fr;
+           grid-template-rows: auto auto auto 52px auto 62px auto; }
+  .src-panel { grid-column: 1; grid-row: 1 / 8; background: #f6f7f9; border-radius: 14px; margin: -14px; }
+  .colhead { font-size: 16px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #374151;
+             padding: 0 0 14px; z-index: 1; position: relative; }
+  .src-head { grid-column: 1; grid-row: 1; }
+  .add-head { grid-column: 3 / 8; grid-row: 1; }
+  .band { grid-column: 3 / 8; z-index: 0; border-radius: 14px; margin: -14px -16px; }
+  .band.xc { grid-row: 2 / 6; background: #fcf8f2; border: 1px solid #f0e3d0; }
+  .band.ct { grid-row: 7; background: #f3f7fd; border: 1px solid #dde7f6; margin-top: -44px; }
+  .bandhead { grid-column: 3 / 8; z-index: 1; font-size: 16px; font-weight: 700; letter-spacing: 0.06em;
+              text-transform: uppercase; padding: 0 0 12px; }
+  .bandhead.xc { grid-row: 2; color: #92400e; }
+  .bandhead.ct { grid-row: 7; color: #1e40af; margin-top: -32px; align-self: start; position: relative; }
+
+  .card { position: relative; z-index: 1; background: #fff; border: 1px solid #cfd6e4; border-radius: 12px;
+          padding: 12px 13px 12px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 2px 6px rgba(16,24,40,.04);
+          align-self: start; }
+  .card.orig { background: #fbfbfc; border: 1.5px dashed #b8bfca; box-shadow: none; }
+  .sn { font-family: "SFMono-Regular", Menlo, monospace; font-size: 16px; font-weight: 700; color: var(--navy);
+        background: #eef1f8; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+  .title { font-size: 20px; font-weight: 700; line-height: 1.2; margin: 7px 0 0; }
+  .card.orig .title { margin-top: 0; }
+  .body { font-size: 17px; line-height: 1.35; color: #374151; margin-top: 5px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+  .for, .study { font-size: 16px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+  .f1 { color: var(--f1); background: var(--f1-bg); } .f2 { color: var(--f2); background: var(--f2-bg); }
+  .f3 { color: var(--f3); background: var(--f3-bg); } .f4 { color: var(--f4); background: var(--f4-bg); }
+
+  #xc0 { grid-column: 1; grid-row: 3; } #x1 { grid-column: 3; grid-row: 3; }
+  #x2 { grid-column: 5; grid-row: 3; } #x3 { grid-column: 7; grid-row: 3; }
+  #reg { grid-column: 5 / 8; grid-row: 5; display: grid; grid-template-columns: 1fr auto; column-gap: 18px;
+         align-items: center; }
+  #ct0 { grid-column: 1; grid-row: 7; align-self: center; }
+  #ct { grid-column: 3 / 8; grid-row: 7; display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; column-gap: 12px;
+        align-items: center; }
+  .gp { border: 1px solid #dde7f6; background: #f7faff; border-radius: 10px; padding: 10px 12px; }
+  .gp .title { font-size: 18px; margin-top: 6px; }
+  .regmap { display: flex; flex-direction: column; gap: 7px; padding-left: 16px; border-left: 1px solid #e3e6eb; }
+  .maprow { display: flex; align-items: center; gap: 7px; font-size: 17px; color: #374151; }
+  .maprow .arr { color: var(--faint); }
+
+  .lbl { position: absolute; width: var(--w, 100px); z-index: 2; font-size: 16px; line-height: 1.25; color: var(--navy);
+         font-weight: 600; text-align: center; transform: translate(-50%, -100%); padding-bottom: 6px; }
+  .lbl.dash { color: var(--dash); text-align: left; transform: translate(10px, -50%); padding: 0; }
+  svg.wires { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+              overflow: visible; }
+</style>
+</head>
+<body>
+<div class="page" id="fig">
+  <div class="board" id="board">
+    <div class="src-panel"></div>
+    <div class="colhead src-head">Original series</div>
+    <div class="colhead add-head">Added in IDC v26</div>
+
+    <div class="band xc"></div>
+    <div class="bandhead xc">Cryosection study</div>
+    <div class="band ct"></div>
+    <div class="bandhead ct">CT study</div>
+
+    <div class="card orig" id="xc0">
+      <div class="title">Colour photographs</div>
+      <div class="body">0.33 mm pixels</div>
+      <div class="chips"><span class="for f2">FoR 2</span></div>
+    </div>
+    <div class="card" id="x1">
+      <span class="sn">1101 · 1102</span><div class="title">As acquired</div>
+      <div class="chips"><span class="for f2">FoR 2</span></div>
+    </div>
+    <div class="card" id="x2">
+      <span class="sn">1103 · 1104</span><div class="title">Realigned</div>
+      <div class="chips"><span class="for f3">FoR 3 · new</span></div>
+    </div>
+    <div class="card" id="x3">
+      <span class="sn">1105 · 1106</span><div class="title">Shifted to the CT</div>
+      <div class="chips"><span class="for f4">FoR 4 · new</span></div>
+    </div>
+
+    <div class="card" id="reg">
+      <div><span class="sn">1107</span><div class="title">Spatial Registration</div></div>
+      <div class="regmap">
+        <div class="maprow"><span class="for f3">FoR 3</span><span class="arr">→</span><span class="for f1">FoR 1</span>−t</div>
+        <div class="maprow"><span class="for f4">FoR 4</span><span class="arr">→</span><span class="for f1">FoR 1</span>identity</div>
+      </div>
+    </div>
+
+    <div class="card orig" id="ct0">
+      <div class="title">CT pieces</div>
+      <div class="body">2 or 3 series</div>
+      <div class="chips"><span class="for f2">own FoR each</span></div>
+    </div>
+    <div class="card" id="ct">
+      <div>
+        <div class="title" style="margin-top:0">Whole-body CT</div>
+        <div class="chips"><span class="for f1">FoR 1 · new</span></div>
+      </div>
+      <div class="gp"><span class="sn">1001 · 1002</span><div class="title">0.9375 mm grid</div></div>
+      <div class="gp"><span class="sn">1003 · 1004</span><div class="title">Finest native grid</div></div>
+    </div>
+
+    <svg class="wires" id="wires">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="#1b2559"/></marker>
+        <marker id="ahd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="#7c3aed"/></marker>
+      </defs>
+    </svg>
+  </div>
+</div>
+
+<script>
+function draw() {
+  const board = document.getElementById("board"), svg = document.getElementById("wires");
+  const B = board.getBoundingClientRect();
+  const box = id => { const r = document.getElementById(id).getBoundingClientRect();
+    return { l: r.left - B.left, r: r.right - B.left, t: r.top - B.top, b: r.bottom - B.top,
+             cx: (r.left + r.right) / 2 - B.left, cy: (r.top + r.bottom) / 2 - B.top }; };
+  const NS = "http://www.w3.org/2000/svg";
+  function path(d, dashed) {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d); p.setAttribute("fill", "none");
+    p.setAttribute("stroke", dashed ? "#7c3aed" : "#1b2559"); p.setAttribute("stroke-width", "2");
+    if (dashed) p.setAttribute("stroke-dasharray", "6 5");
+    p.setAttribute("marker-end", dashed ? "url(#ahd)" : "url(#ah)"); svg.appendChild(p);
+  }
+  function label(x, y, html, cls, w) {
+    const el = document.createElement("div"); el.className = "lbl" + (cls ? " " + cls : "");
+    if (w) el.style.setProperty("--w", w + "px");
+    el.style.left = x + "px"; el.style.top = y + "px"; el.innerHTML = html; board.appendChild(el);
+  }
+  const G = 3;
+  const xc0 = box("xc0"), x1 = box("x1"), x2 = box("x2"), x3 = box("x3"), reg = box("reg");
+  const ct0 = box("ct0"), ct = box("ct");
+  const yx = x1.t + 44;
+  path(`M${xc0.r},${yx} H${x1.l - G}`); label((xc0.r + x1.l) / 2, yx, "3 × 3 block mean", "", x1.l - xc0.r - 6);
+  path(`M${x1.r},${yx} H${x2.l - G}`); label((x1.r + x2.l) / 2, yx, "piecewise rigid", "", x2.l - x1.r - 6);
+  path(`M${x2.r},${yx} H${x3.l - G}`); label((x2.r + x3.l) / 2, yx, "translation −t", "", x3.l - x2.r - 6);
+  path(`M${x2.cx},${x2.b} V${reg.t - G}`, true);
+  path(`M${x3.cx},${x3.b} V${reg.t - G}`, true);
+  const xr = (reg.l + reg.r) / 2;
+  path(`M${xr},${reg.b} V${ct.t - G}`, true);
+  path(`M${ct0.r},${ct.cy} H${ct.l - G}`); label((ct0.r + ct.l) / 2, ct.cy, "stitch", "", ct.l - ct0.r - 6);
+  document.body.dataset.ready = "1";
+}
+document.fonts.ready.then(() => requestAnimationFrame(draw));
+</script>
+</body>
+</html>

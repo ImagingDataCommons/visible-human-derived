@@ -29,7 +29,7 @@ paper/
   DESCRIPTOR_PLAN.md   # this plan, saved as its own document (stage 0)
   descriptor.md        # the manuscript (pandoc Markdown, YAML front matter)
   references.bib       # every reference resolved and checked
-  figures/             # composites built from reports/*.png, plus one schematic
+  figures/             # Figs 2–5 drawn from the volumes (51); Fig 1 from HTML (figures/src/)
   tables/              # generated CSV → Markdown tables (series inventory, QC)
   build.sh             # pandoc → descriptor.pdf (and .html); `--citeproc`
   zenodo.json          # metadata for the preprint record (related_identifiers)
@@ -116,7 +116,7 @@ The rendered PDF is not committed. It is built for the deposit and attached to t
    - The IDC funding statement, contract HHSN261201500003I (copied verbatim from the idc-comet template).
 10. **Appendix A: chronology of the AI-assisted work.**
     - One row per session: date, model, number of user messages, topic, key decisions.
-    - A table of user decisions and corrections, quoting short prompts. Each quote must be checked against the transcript.
+    - A table of user decisions and corrections, quoting short prompts. Each quote must be checked against the transcript. (Removed 2026-12-23 at the author's request.)
     - The unrelated sessions are left out: disk housekeeping, the "review PRs 571–573" session, and this planning session, except as a note on how the descriptor was made.
 
 ## Stages (each under 30 min, with a report after each)
@@ -176,7 +176,7 @@ The rendered PDF is not committed. It is built for the deposit and attached to t
      - Ten sessions, 20 Oct – 3 Dec 2026: 101 messages from the author on 11 days (US Eastern), 1,694 tool calls, 33.2 h of session time (gaps over 30 min left out, timestamps sorted first). Three unrelated sessions and the descriptor session are left out.
      - Claude Code 2.1.301–2.1.335 with claude-opus-5-5; six web-fetch subagents on claude-haiku-5-5 (checked in the subagent transcripts). The descriptor session used 2.1.340.
      - Every claim in the error table was checked against the transcript: the Secondary Capture statement and its correction (2026d), the Slicer frame order, the first-pass boundary estimator (found by the assistant by comparison with DU), DCM 125027 → NCIt C192383, the OHIF metadata limit. The OHIF error was reported by the author; the record does not show D. Clunie reporting it, so the plan's earlier wording was dropped.
-     - The 22 quotes of Table 9 match the transcripts exactly.
+     - The 22 quotes of Table 9 match the transcripts exactly. (Table 9 was removed on 2026-12-23.)
      - The code-review statement is in "Review of the code", unsoftened, with what it implies.
      - The error table is Table 3 (it is in Methods), so the later tables are 4–7, and the appendix tables 8 and 9.
      - The Acknowledgements' "for reviewing this dataset" (D. Clunie) is not supported by the record: marked TODO.
@@ -191,6 +191,11 @@ The rendered PDF is not committed. It is built for the deposit and attached to t
      - The secrets scan of the new files finds no tokens, passwords or local paths; the only email added is the author's (approved). The CSL file carries its authors' emails as part of its license metadata.
    - **Added (2026-12-11, at the author's request):** the review copy (temporary DICOM store in `idc-external-031`, read-only DICOMweb proxy, review page as a Claude artifact) in Technical Validation and in the AI section, as recorded in idc-comet's `vhp_wholebody_volumes.yaml` (`review_dicom_store`, `review_dashboard`). No live URLs: the resources are temporary, and the page's source is `review/index.html`.
    - **Added (2026-12-11):** the author confirmed that D. Clunie reviewed the dataset (TODO removed). At the author's request, the frame size the author raised on 2026-11-28 (pixels per frame not a multiple of 8 on the fine grids, a problem for binary SEG) is now a row of Table 3, found by the author, and is no longer listed among decisions merely "made or approved".
+   - **Revised (2026-12-23), the author's cosmetic review:**
+     - Figures: no axes, no titles; panels lettered and explained in the captions, which now carry what the titles said. `scripts/51_descriptor_figures.py work reports paper/figures` draws Figs 2–5 from the volumes at the text width (6 in, 300 dpi, 8 pt labels) and writes what they show to `paper/figures/figures.json`, which `52` reads. Fig 1 is a simplified form of the README's structure diagram, drawn from `paper/figures/src/fig1_structure.html` by `render.sh` (headless Chrome).
+     - Fig 5: four larger checkerboard panels (coronal and sagittal, each subject) with 100 mm squares, sampled at full resolution on the coarse CT planes; the separate CT and cryosection panels were dropped for size.
+     - Table 9 (the author's decisions and corrections, quoted) removed; Appendix A keeps Table 8, the sessions.
+     - References: `csl/nature-doi-url.csl`, adapted from the Nature style, ends every entry with its DOI, or with its URL and access date; software gives its version and URL as well as its DOI. `references.bib` follows FORCE11 software citation and DataCite data citation practice: datasets are `@dataset` at the version used, software is `@software` with version (or commit), URL and the Zenodo version DOI where one exists, and a package with a paper is cited by both. NumPy, SciPy, pandas and Matplotlib were added, and software entries for highdicom, SimpleITK, 3D Slicer and OHIF. The dcmqi paper was replaced by the issue that documents the frame-size problem (dcmqi#341). COPE's statement has a DOI (10.24318/ccvrzbms). All 33 DOIs resolve in the DOI registry; every URL answers except the code repository's, which is private until the release.
 7. **After the author's review (outward-facing, needs the author's go-ahead):**
    - fill `zenodo.json` (upload_type publication/preprint; related_identifiers: `documents` → 10.5281/zenodo.24544425, `isSupplementTo` → the GitHub release, `isDerivedFrom` → 10.5281/zenodo.12690049);
    - reserve the DOI and upload;
@@ -220,7 +225,8 @@ The rendered PDF is not committed. It is built for the deposit and attached to t
 - `49_descriptor_tables.py` totals equal the manifest: 18,058 instances, 22 series, 35,687,941,888 bytes. Per-series counts match the proxy check (1734/1877/1730/1878).
 - A script compares each quantitative claim in the text with its source CSV or JSON, so that a change to a number in `reports/` shows up.
 - A grep of `paper/` finds no secrets, tokens, private emails or transcript dumps.
-- Each quote in Appendix A is matched by exact string search against the transcript it comes from.
+- Each quote in Appendix A is matched by exact string search against the transcript it comes from. (No quotes remain since Table 9 was removed.)
+- Every reference has a DOI, or a URL and access date; every software reference has its version and URL; every DOI resolves.
 - The AI section has the code-review statement as decided: the author did not review the source code, and correctness was judged from the results.
 - `paper/DESCRIPTOR_PLAN.md` exists, and PLAN.md points to it.
 - Final read: the author reviews the PDF, especially the AI section and the placeholders.

@@ -1,6 +1,15 @@
-% References for paper/descriptor.md.
-% Every DOI below was checked on 2026-12-11 against doi.org (content negotiation) and OpenAlex.
-% Entries without a DOI are web pages or software, with the access date.
+% References for paper/descriptor.md, rendered with csl/nature-doi-url.csl.
+%
+% Conventions (FORCE11 Software Citation Principles; Katz et al. 2021, "Recognizing the value of software";
+% DataCite and the Joint Declaration of Data Citation Principles):
+%   * Every entry with a DOI carries it; the style prints it as https://doi.org/... .
+%   * Datasets are @dataset, cited at the version used where the version has its own DOI.
+%   * Software is @software, with the version used (version, or a commit in note), its URL, and the DOI of
+%     that version where the project deposits one (Zenodo). A package with a paper is cited by both.
+%   * Web pages and documents without a DOI are @online, with URL and access date (urldate).
+% DOIs were checked on 2026-12-11 and 2026-12-23 against doi.org and OpenAlex or Crossref; Zenodo version DOIs,
+% creators and titles were read from the Zenodo API on 2026-12-23.
+% Braces protect capitals: pandoc converts English titles to sentence case.
 
 % ---------------------------------------------------------------- Visible Human Project
 
@@ -37,14 +46,14 @@
   doi     = {10.1109/5.662875}
 }
 
-@misc{nlm_vhp,
+@online{nlm_vhp,
   author       = {{U.S. National Library of Medicine}},
   title        = {The {Visible Human Project}},
   url          = {https://www.nlm.nih.gov/research/visible/visible_human.html},
   urldate      = {2026-12-11}
 }
 
-@misc{nlm_terms,
+@online{nlm_terms,
   author       = {{U.S. National Library of Medicine}},
   title        = {Terms and Conditions for Use of {NLM} Data, May 21, 2019},
   url          = {https://www.nlm.nih.gov/databases/download/terms_and_conditions.html},
@@ -64,18 +73,19 @@
 
 % ---------------------------------------------------------------- IDC and the source DICOM
 
-@misc{clunie2024vhp,
+@dataset{clunie2024vhp,
   author    = {Clunie, David and Clifford, William and Pot, David and Wagner, Ulrike and Farahani, Keyvan and Kim, Erika and Fedorov, Andrey},
   title     = {{DICOM} converted images for the {NLM-Visible-Human-Project} collection},
   publisher = {Zenodo},
   year      = {2024},
-  doi       = {10.5281/zenodo.12690049}
+  doi       = {10.5281/zenodo.12690049},
+  note      = {The DOI that IDC gives for the collection; the data were read from IDC data release v25}
 }
 
-@misc{idc_vhp_conversion,
+@online{idc_vhp_conversion,
   author       = {Clunie, David},
   title        = {{NLM-Visible-Human-Project-DICOM-Conversion}: notes on the conversion of the {NLM Visible Human Project} images to {DICOM}},
-  howpublished = {GitHub repository},
+  organization = {GitHub},
   url          = {https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion},
   year         = {2023},
   urldate      = {2026-12-11}
@@ -103,33 +113,32 @@
   doi     = {10.1158/0008-5472.CAN-21-0950}
 }
 
-@misc{thiriveedhi2024,
-  author    = {Thiriveedhi, Vamsi Krishna and Krishnaswamy, Deepa and Clunie, David and Pieper, Steve and Kikinis, Ron and Fedorov, Andrey},
-  title     = {Cloud-based large-scale curation of medical imaging data using {AI} segmentation},
-  publisher = {Research Square},
-  note      = {Preprint},
-  year      = {2024},
-  doi       = {10.21203/rs.3.rs-4351526/v1}
+@article{thiriveedhi2024,
+  author       = {Thiriveedhi, Vamsi Krishna and Krishnaswamy, Deepa and Clunie, David and Pieper, Steve and Kikinis, Ron and Fedorov, Andrey},
+  title        = {Cloud-based large-scale curation of medical imaging data using {AI} segmentation},
+  journaltitle = {Research Square},
+  pubstate     = {prepublished},
+  year         = {2024},
+  doi          = {10.21203/rs.3.rs-4351526/v1}
 }
 
 % ---------------------------------------------------------------- This release
 
-@misc{vhp_wholebody_volumes,
+@dataset{vhp_wholebody_volumes,
   author    = {Fedorov, Andrey},
-  title     = {{VHP-WholeBody-Volumes}: reconstructed continuous whole-body {CT} and cryosection volumes for the {NLM Visible Human Project} collection},
+  title     = {{VHP-WholeBody-Volumes}: Reconstructed continuous whole-body {CT} and cryosection volumes for the {NLM Visible Human Project} collection},
   publisher = {Zenodo},
-  year      = {2026},
-  doi       = {10.5281/zenodo.24544425},
-  note      = {Concept DOI. Version of 17 December 2026: doi:10.5281/zenodo.24544426}
+  date      = {2026-12-17},
+  doi       = {10.5281/zenodo.24544426}
 }
 
-@misc{visible_human_derived,
+% TODO: version = the release tag, and doi = its Zenodo DOI once the repository is archived.
+@software{visible_human_derived,
   author       = {Fedorov, Andrey},
-  title        = {visible-human-derived: code for the {VHP-WholeBody-Volumes} analysis result},
-  howpublished = {GitHub repository},
+  title        = {{visible-human-derived}: code for the {VHP-WholeBody-Volumes} analysis result},
+  publisher    = {GitHub},
   url          = {https://github.com/ImagingDataCommons/visible-human-derived},
-  year         = {2026},
-  note         = {TODO: release tag}
+  year         = {2026}
 }
 
 % ---------------------------------------------------------------- Derived Visible Human data
@@ -144,7 +153,7 @@
   doi     = {10.1038/s41597-022-01905-2}
 }
 
-@misc{du_vh_models,
+@dataset{du_vh_models,
   author    = {{Center for Orthopaedic Biomechanics, University of Denver}},
   title     = {{3D} Models of the {Visible Human} Male and Female Lower Extremities},
   publisher = {University of Denver, University Libraries (Digital Commons @ DU)},
@@ -153,16 +162,16 @@
   url       = {https://digitalcommons.du.edu/visiblehuman/}
 }
 
-@misc{bonehub2026,
+@dataset{bonehub2026,
   author    = {Alavi, Seyed Hamidreza and Asseln, Malte},
-  title     = {visible-human-3d-models},
+  title     = {{visible-human-3d-models}},
   publisher = {Hugging Face},
   year      = {2026},
   doi       = {10.57967/hf/10464},
   url       = {https://huggingface.co/datasets/BoneHub/visible-human-3d-models}
 }
 
-@misc{hohne2025sio,
+@dataset{hohne2025sio,
   author    = {H{\"o}hne, Karl Heinz and Pflesser, Bernhard and Pommert, Andreas and Riemer, Martin and Schiemann, Thomas and Schubert, Rainer and Schumacher, Udo and Tiede, Ulf},
   title     = {Segmented Internal Organs of the {Visible Human} Male},
   publisher = {Zenodo},
@@ -194,7 +203,7 @@
 
 % ---------------------------------------------------------------- Standards and terminologies
 
-@misc{dicom_standard,
+@manual{dicom_standard,
   author       = {{NEMA}},
   title        = {Digital Imaging and Communications in Medicine ({DICOM}) Standard, {PS3}, 2026d},
   publisher    = {National Electrical Manufacturers Association},
@@ -214,7 +223,7 @@
   doi     = {10.1016/j.jbi.2006.02.013}
 }
 
-@misc{google_dicom_conformance,
+@online{google_dicom_conformance,
   author       = {{Google Cloud}},
   title        = {Cloud {Healthcare API} {DICOM} conformance statement},
   url          = {https://cloud.google.com/healthcare-api/docs/dicom},
@@ -222,6 +231,86 @@
 }
 
 % ---------------------------------------------------------------- Methods and software
+
+@article{harris2020numpy,
+  author  = {Harris, Charles R. and Millman, K. Jarrod and van der Walt, St{\'e}fan J. and Gommers, Ralf and Virtanen, Pauli and Cournapeau, David and Wieser, Eric and Taylor, Julian and Berg, Sebastian and Smith, Nathaniel J. and Kern, Robert and Picus, Matti and Hoyer, Stephan and van Kerkwijk, Marten H. and Brett, Matthew and Haldane, Allan and del R{\'i}o, Jaime Fern{\'a}ndez and Wiebe, Mark and Peterson, Pearu and G{\'e}rard-Marchant, Pierre and Sheppard, Kevin and Reddy, Tyler and Weckesser, Warren and Abbasi, Hameer and Gohlke, Christoph and Oliphant, Travis E.},
+  title   = {Array programming with {NumPy}},
+  journal = {Nature},
+  volume  = {585},
+  number  = {7825},
+  pages   = {357--362},
+  year    = {2020},
+  doi     = {10.1038/s41586-020-2649-2}
+}
+
+@software{numpy_software,
+  author       = {{NumPy developers}},
+  title        = {{NumPy}},
+  version      = {2.5.4},
+  url          = {https://numpy.org},
+  urldate      = {2026-12-23}
+}
+
+@article{virtanen2020scipy,
+  author  = {Virtanen, Pauli and Gommers, Ralf and Oliphant, Travis E. and Haberland, Matt and Reddy, Tyler and Cournapeau, David and Burovski, Evgeni and Peterson, Pearu and Weckesser, Warren and Bright, Jonathan and others},
+  title   = {{SciPy} 1.0: fundamental algorithms for scientific computing in {Python}},
+  journal = {Nature Methods},
+  volume  = {17},
+  number  = {3},
+  pages   = {261--272},
+  year    = {2020},
+  doi     = {10.1038/s41592-019-0686-2}
+}
+
+@software{scipy_software,
+  author    = {Gommers, Ralf and others},
+  title     = {{SciPy}},
+  version   = {1.18.1},
+  publisher = {Zenodo},
+  date      = {2026-08-21},
+  doi       = {10.5281/zenodo.22051554},
+  url       = {https://github.com/scipy/scipy}
+}
+
+@inproceedings{mckinney2010pandas,
+  author    = {McKinney, Wes},
+  title     = {Data structures for statistical computing in {Python}},
+  booktitle = {Proceedings of the 9th {Python} in {Science} {Conference}},
+  pages     = {56--61},
+  year      = {2010},
+  doi       = {10.25080/Majora-92bf1922-00a}
+}
+
+@software{pandas_software,
+  author    = {{The pandas development team}},
+  title     = {{pandas}},
+  version   = {3.0.6},
+  publisher = {Zenodo},
+  date      = {2026-09-17},
+  doi       = {10.5281/zenodo.22820507},
+  url       = {https://github.com/pandas-dev/pandas}
+}
+
+@article{hunter2007matplotlib,
+  author  = {Hunter, John D.},
+  title   = {{Matplotlib}: a {2D} graphics environment},
+  journal = {Computing in Science \& Engineering},
+  volume  = {9},
+  number  = {3},
+  pages   = {90--95},
+  year    = {2007},
+  doi     = {10.1109/MCSE.2007.55}
+}
+
+@software{matplotlib_software,
+  author    = {{The Matplotlib Development Team}},
+  title     = {{Matplotlib}},
+  version   = {3.11.2},
+  publisher = {Zenodo},
+  date      = {2026-09-11},
+  doi       = {10.5281/zenodo.22700776},
+  url       = {https://matplotlib.org}
+}
 
 @article{mattes2003,
   author  = {Mattes, David and Haynor, David R. and Vesselle, Hubert and Lewellen, Thomas K. and Eubank, William},
@@ -245,12 +334,14 @@
   doi     = {10.1118/1.3611983}
 }
 
-@misc{pydicom_software,
+@software{pydicom_software,
   author    = {Mason, Darcy and others},
-  title     = {pydicom},
+  title     = {{pydicom}},
+  version   = {3.0.2},
   publisher = {Zenodo},
-  note      = {Concept DOI; version 3.0.2 was used},
-  doi       = {10.5281/zenodo.1291985}
+  date      = {2026-03-19},
+  doi       = {10.5281/zenodo.19119715},
+  url       = {https://github.com/pydicom/pydicom}
 }
 
 @article{bridge2022highdicom,
@@ -262,6 +353,14 @@
   pages   = {1719--1737},
   year    = {2022},
   doi     = {10.1007/s10278-022-00683-y}
+}
+
+@software{highdicom_software,
+  author       = {Herrmann, Markus D. and others},
+  title        = {{highdicom}},
+  version      = {0.29.0},
+  url          = {https://github.com/ImagingDataCommons/highdicom},
+  urldate      = {2026-12-23}
 }
 
 @article{lowekamp2013,
@@ -285,6 +384,14 @@
   doi     = {10.1007/s10278-017-0037-8}
 }
 
+@software{simpleitk_software,
+  author       = {{SimpleITK developers}},
+  title        = {{SimpleITK}},
+  version      = {2.5.6},
+  url          = {https://simpleitk.org},
+  urldate      = {2026-12-23}
+}
+
 @article{fedorov2012slicer,
   author  = {Fedorov, Andriy and Beichel, Reinhard and Kalpathy-Cramer, Jayashree and Finet, Julien and Fillion-Robin, Jean-Christophe and Pujol, Sonia and Bauer, Christian and Jennings, Dominique and Fennessy, Fiona and Sonka, Milan and Buatti, John and Aylward, Stephen and Miller, James V. and Pieper, Steve and Kikinis, Ron},
   title   = {{3D Slicer} as an image computing platform for the {Quantitative Imaging Network}},
@@ -294,6 +401,14 @@
   pages   = {1323--1341},
   year    = {2012},
   doi     = {10.1016/j.mri.2012.05.001}
+}
+
+@software{slicer_software,
+  author       = {{The Slicer Community}},
+  title        = {{3D Slicer}},
+  version      = {5.12.4},
+  url          = {https://www.slicer.org},
+  urldate      = {2026-12-23}
 }
 
 @article{ziegler2020ohif,
@@ -306,53 +421,64 @@
   doi     = {10.1200/CCI.19.00131}
 }
 
-@article{herz2017dcmqi,
-  author  = {Herz, Christian and Fillion-Robin, Jean-Christophe and Onken, Michael and Riesmeier, J{\"o}rg and Lasso, Andras and Pinter, Csaba and Fichtinger, Gabor and Pieper, Steve and Clunie, David and Kikinis, Ron and Fedorov, Andriy},
-  title   = {dcmqi: an open source library for standardized communication of quantitative image analysis results using {DICOM}},
-  journal = {Cancer Research},
-  volume  = {77},
-  number  = {21},
-  pages   = {e87--e90},
-  year    = {2017},
-  doi     = {10.1158/0008-5472.CAN-17-0336}
+@software{ohif_software,
+  author       = {{Open Health Imaging Foundation}},
+  title        = {{OHIF Viewer}},
+  note         = {A test deployment was used},
+  url          = {https://github.com/OHIF/Viewers},
+  urldate      = {2026-12-02}
 }
 
-@misc{dicom3tools,
+@online{dcmqi_issue341,
+  author       = {Fedorov, Andrey},
+  title        = {{PixelData} is encoded incorrectly when frame size is not divisible by 8 ({dcmqi} issue 341)},
+  organization = {GitHub},
+  year         = {2018},
+  url          = {https://github.com/QIICR/dcmqi/issues/341},
+  urldate      = {2026-12-23}
+}
+
+@software{dicom3tools,
   author       = {Clunie, David A.},
-  title        = {dicom3tools},
-  note         = {Version 20260927 was used},
+  title        = {{dicom3tools}},
+  version      = {20260927},
   url          = {https://www.dclunie.com/dicom3tools.html},
   urldate      = {2026-12-11}
 }
 
-@misc{idc_index,
-  author       = {{Imaging Data Commons}},
-  title        = {idc-index: {Python} package for querying and downloading {IDC} data},
-  note         = {Version 0.13.4 was used},
-  url          = {https://github.com/ImagingDataCommons/idc-index},
-  urldate      = {2026-12-11}
+@software{idc_index,
+  author    = {Fedorov, Andrey and others},
+  title     = {{idc-index}},
+  version   = {0.13.4},
+  publisher = {Zenodo},
+  date      = {2026-10-20},
+  doi       = {10.5281/zenodo.23487962},
+  url       = {https://github.com/ImagingDataCommons/idc-index}
 }
 
-@misc{gcp_dicomweb_proxy,
+@software{gcp_dicomweb_proxy,
   author       = {{Imaging Data Commons}},
-  title        = {gcp-dicomweb-proxy},
+  title        = {{gcp-dicomweb-proxy}},
+  note         = {Commit 28e5c81 was deployed},
   url          = {https://github.com/ImagingDataCommons/gcp-dicomweb-proxy},
   urldate      = {2026-12-11}
 }
 
-@misc{slicer_skill,
+@software{slicer_skill,
   author       = {Pieper, Steve},
-  title        = {slicer-skill},
+  title        = {{slicer-skill}},
+  note         = {Commit c3b9f3b was used},
   url          = {https://github.com/pieper/slicer-skill},
   urldate      = {2026-12-11}
 }
 
 % ---------------------------------------------------------------- AI assistance
 
-@misc{claude_code,
+@software{claude_code,
   author       = {{Anthropic}},
-  title        = {Claude Code},
-  note         = {Versions 2.1.301 to 2.1.340, with the model claude-opus-5-5, were used},
+  title        = {{Claude Code}},
+  version      = {2.1.301 to 2.1.340},
+  note         = {Used with the model claude-opus-5-5},
   url          = {https://claude.com/claude-code},
   urldate      = {2026-12-11}
 }
@@ -368,15 +494,16 @@
   doi     = {10.1038/d41586-023-00191-1}
 }
 
-@misc{cope_ai,
+@online{cope_ai,
   author       = {{Committee on Publication Ethics}},
-  title        = {Authorship and {AI} tools: {COPE} position statement},
-  year         = {2023},
+  title        = {Authorship and {AI} tools},
+  year         = {2024},
+  doi          = {10.24318/ccvrzbms},
   url          = {https://publicationethics.org/guidance/cope-position/authorship-and-ai-tools},
   urldate      = {2026-12-11}
 }
 
-@misc{icmje,
+@online{icmje,
   author       = {{International Committee of Medical Journal Editors}},
   title        = {Recommendations for the Conduct, Reporting, Editing, and Publication of Scholarly Work in Medical Journals: {AI} use by authors},
   url          = {https://www.icmje.org/recommendations/browse/artificial-intelligence/ai-use-by-authors.html},
