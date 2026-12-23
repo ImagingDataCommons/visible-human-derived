@@ -2,7 +2,8 @@
 
 Collection `nlm_visible_human_project` (IDC data release v25, `idc-index-data==25.0.5`).
 
-Prior work is listed, with links, in README.md, "Prior work". This report uses these short names for it:
+Prior work is listed, with links, under "Prior work" at the end of this report. This report uses these
+short names for it:
 * **the male technical report:** Spitzer V et al., *J Am Med Inform Assoc* 3(2):118–130, 1996,
   https://doi.org/10.1136/jamia.1996.96236280;
 * **the IDC conversion notes:** https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion;
@@ -51,7 +52,7 @@ knees and lower legs are missing. The complete 1 mm datasets are VHP-F and VHP-M
   the TableHeight difference (208.9 vs 171.9 mm).
 * `reports/ct_stitch_<SUBJ>.csv` (`48_ct_stitch_offsets.py`) lists, for each IDC series, these shifts and the
   translation in mm from the whole-body CT's patient coordinates to the series'. It checks them against the
-  whole-body CT DICOM and the IDC source positions. README.md, "Where the transformations are", lists all the
+  whole-body CT DICOM and the IDC source positions. "Where the transformations are", below, lists all the
   transformations of this repository.
 
 ## Result
@@ -470,7 +471,7 @@ Sampling is bilinear, values are rounded to integers, and anything outside the s
 
 ## Enhanced CT and Google's DICOMweb metadata limit
 
-OHIF, reading the review store (2026-12-02), flagged the Enhanced CT series 1002 and 1004 of both subjects:
+OHIF, reading the review copy (2026-12-02; "Review copy in Google Cloud"), flagged the Enhanced CT series 1002 and 1004 of both subjects:
 "Multi frame display sets do not have position information" and "Display set is not a reconstructable 3D
 volume".
 
@@ -1081,6 +1082,71 @@ done
 .venv/bin/python -I scripts/44_xc_ct_slicer_view.py VHP-M work/ctdicom work/xcct reports /tmp/VHP-M_xc_ct.png
 ```
 
+# Where the transformations are
+
+README.md, "Where the transformations are", lists them in short; this is the full account.
+
+Every geometric step from the IDC images to the derived series is a translation or an in-plane rigid transform.
+Each is saved in `reports/`, stated in the DICOM, or both. `<S>` is `VHP-F` or `VHP-M`; mm are LPS patient
+coordinates, px are (row, column) pixels.
+
+**Whole-body CT (series 1001–1004)**
+
+* **Stitching** (`04`, `25`): one translation per IDC CT series, with no rotation. In plane it is a whole number of
+  0.9375 mm pixels, found by cross-correlating the two slices adjacent across each junction. Along z it follows the
+  NLM image number.
+  * `reports/ct_stitch_<S>.csv` (`48`): for each IDC series, the NLM images it supplies, its shift at the junction
+    and relative to the first series in pixels, and t in mm, with p_series = p_wholebody + t. `48` checks t against
+    series 1001 and the positions of the IDC source instances.
+  * DICOM: series 1001–1004 are in the patient coordinates of the first IDC series, in a new Frame of Reference.
+    Each single-frame slice references the IDC instance it was made from. The Enhanced CT names each frame's NLM
+    image in Frame Label; its source is that of the single-frame slice at the same position.
+* **In-plane resampling** (`25`), from the pixel spacing of each source series to that of the grid:
+  * `reports/ct_grid_build.csv`: for each subject, grid and source pixel spacing, the scale factor, the sigma of the
+    Gaussian smoothing applied before reducing, and whether the slices are copied exactly.
+  * DICOM: DerivationDescription and ImageComments of each single-frame slice state the source and target spacing.
+    The Enhanced CT's shared DerivationDescription gives the spacings once for the series, and Frame Type value 4
+    of each frame says whether it was copied (NONE) or resampled (RESAMPLED).
+
+**Colour cryosections (series 1101–1107)**
+
+* **3 × 3 block mean** (`33`): pixel (r, c) is the mean of source pixels 3r…3r+2, 3c…3c+2. VHP-F also averages the
+  three photos of each mm. There are no parameters to save. Series 1101/1102 keep the Frame of Reference of the IDC
+  photos, and ImagePositionPatient and PixelSpacing (0.99 mm) place the new pixels.
+* **Realignment** (`37`–`41`, `46`): one in-plane rigid transform G per segment of slices,
+  aligned(p) = acquired(G p), with G the identity for the reference segment.
+  * `reports/xc_realign_segments_<S>.csv` (`46`) holds **the transforms applied**. For each segment it gives the
+    slices, theta, (dy, dx), the centre C, the 2 × 3 pixel matrix g, and the same transform in patient coordinates,
+    l. `46` shows how to apply them, and checks that applying them to series 1101 reproduces 1103 exactly.
+  * How they were obtained:
+    * `reports/xc_slice_shifts_<S>.csv` (`37`): the shift between each pair of neighbouring slices. This is a survey;
+      it is not applied.
+    * `reports/xc_align_events_<S>.csv` (`38`): the events, which are jumps of the picture and block boundaries, that
+      split the stack into segments, with a first estimate of each.
+    * `reports/xc_boundaries_<S>.csv` (`40`): the transform S across each event, a rotation theta about
+      (c_row, c_col) and a shift (dy, dx), and whether it came from clean slices or from DU. Then G_B = S G_A.
+      For VHP-F, the columns `du_theta`, `du_dy` and `du_dx` hold the University of Denver's block transforms (`39`;
+      `reports/xc_du_offsets_VHP-F.png`). `reports/xc_boundary_pairs_<S>.csv` holds the fit for each pair of slices.
+    * `reports/xc_realign_<S>.csv`: the NCC across each event, before and after.
+  * DICOM: in 1103 and 1105, DerivationDescription and ImageComments of each slice give its segment, theta, (dy, dx)
+    and C. In the multi-frame 1104 and 1106, ImageComments lists every segment with its frames and transform.
+* **Shift to the CT** (`43`, `45`): one translation t of the realigned volume, with no rotation. z comes from the NLM
+  numbering, and x and y from mutual information.
+  * `reports/xc_ct_translation_<S>.json`: `t_mm` (ITK convention, p_xc = p_ct + t) and `ipp_shift_mm` = −t, to
+    0.01 mm. These are the values series 1105–1107 use. The file also holds the fits per body region, and a fit
+    with in-plane rotation kept for comparison. `reports/xc_ct_translation_<S>.png` shows the fit.
+  * `43` also writes t as an ITK transform, `work/xcct/<S>_xc_to_ct_translation.tfm`, which is not in git and
+    holds t unrounded (within 0.005 mm of the JSON). To write the value the DICOM uses as an ITK transform:
+    ```
+    .venv/bin/python -I -c "import json, SimpleITK as sitk; s = 'VHP-M'; t = json.load(open(f'reports/xc_ct_translation_{s}.json'))['t_mm']; sitk.WriteTransform(sitk.TranslationTransform(3, t), f'{s}_xc_to_ct_translation.tfm')"
+    ```
+    As the parent transform of the realigned colour volume (1103) in 3D Slicer, it places that volume on the CT
+    (`44`).
+  * DICOM: series 1105/1106 are 1103/1104 with ImagePositionPatient shifted by −t, which DerivationDescription
+    states. Series 1107, a Spatial Registration object, holds 4 × 4 matrices into the CT's Frame of Reference: a
+    translation by −t from that of 1103/1104, and the identity from that of 1105/1106.
+    `reports/xc_ct_registration_validation_<S>.csv` holds its validation.
+
 # Final regeneration (2026-12-02)
 
 Every series was regenerated from one clean commit, `73d0131`, for release. That is 22 series: CT 1001–1004 and
@@ -1121,101 +1187,108 @@ colour 1101–1106 of both subjects, and the registration objects 1107.
 
 # IDC submission (2026-12-02)
 
-The 22 series are submitted to IDC as a new analysis result, VHP-WholeBody-Volumes
-(`vhp_wholebody_volumes`, "Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible
-Human Project collection"), under CC BY 4.0, in ImagingDataCommons/idc-comet#83 against `release/v26`.
+The 22 series were submitted to IDC as a new analysis result, VHP-WholeBody-Volumes (`vhp_wholebody_volumes`,
+"Reconstructed continuous whole-body CT and cryosection volumes for the NLM Visible Human Project collection"),
+under CC BY 4.0, and released in IDC data release v26 (2026-12-04).
 
-* **Submitter manifest** (`47_submitter_manifest.py`):
-  * `gs://visible-human-derived-review/vhp_wholebody_volumes-v26.csv`, MD5
-    `518a483a941e4e92db5a1fd697b4862c`. It replaced the first manifest (`bfa02b4f…`) after the four Enhanced CT
-    files were regenerated from `e43bd2a` with new UIDs ("Enhanced CT and Google's DICOMweb metadata limit"): only
-    their four rows changed. Those UIDs were never in IDC, so the rows stay additions;
-  * one row per instance, 18058 additions, following idc-comet's `docs/submitter-manifest.md`:
-    the analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the path
-    relative to the manifest, and the file's MD5.
-  * The script checks that every instance carries the DOI and that no SOPInstanceUID repeats. With
-    `--bucket-md5` it also checks that every file is in the bucket with the same MD5, and that the
-    bucket holds no other DICOM object.
-* **idc-comet's validator** (`validate_submitter_manifest.py --check-gcs`) passes: the manifest's hash
-  matches, and every referenced file exists. With `--check-idc` (and the fix of idc-comet#82), none of the 18058
-  additions is already in IDC.
-* **Composite objects:**
-  * The 10 multi-frame files had been uploaded in parallel pieces, as composite objects, which GCS
-    stores without an MD5.
-  * They were uploaded again as single objects, so that every object carries the MD5 the manifest
-    declares. `review/upload_import.sh` now turns parallel composite uploads off.
-* **Bucket against local files** (`47 --bucket-md5`, after the four new Enhanced CT files were uploaded as single
-  objects): 18058 DICOM objects, none missing, none with a different MD5, none extra.
-* **Staging:** the bucket is in `idc-external-031`. ETL needs read access to it, or the folder can be
-  copied into `idc-converted-data` unchanged, since the manifest's paths are relative.
+* **How files reach IDC:** the submitter puts the DICOM files and a submitter manifest in a Google Cloud Storage
+  bucket, and IDC's pipeline ingests from there. The files were first uploaded to a bucket in the authors' project
+  (the one the review copy was imported from; next section), and on 2026-12-03 copied server-side to a bucket in
+  IDC's staging project, because IDC ingests only from there. These staging buckets are not public; the
+  released files are in IDC's public buckets.
+* **Submitter manifest** (`47_submitter_manifest.py`): one row per instance, 18058 additions, each with the
+  analyzed collection `nlm_visible_human_project`, the concept DOI, the SOPInstanceUID, the file's path relative to
+  the manifest, and its MD5.
+  * The script checks that every instance carries the DOI and that no SOPInstanceUID repeats.
+  * The four Enhanced CT files regenerated from `e43bd2a` ("Enhanced CT and Google's DICOMweb metadata limit")
+    have new UIDs. Their rows replaced the earlier ones before the submission; the earlier UIDs were never in
+    IDC.
+* **The staged files against the local files** (`47 --bucket-md5`): 18058 DICOM objects, none missing, none with
+  a different MD5, none extra.
+* **MD5s of the multi-frame files:** Google Cloud Storage keeps no MD5 for a file uploaded in parallel pieces (a
+  composite object). The 10 multi-frame files had been uploaded that way, so they were uploaded again as single
+  objects, and `review/upload_import.sh` turns parallel composite uploads off.
+* **IDC's manifest validator** passes: the manifest's hash matches, every referenced file exists, and none of
+  the 18058 instances is already in IDC. After the copy to IDC's project it passes again, and its rule that a
+  manifest's bucket must be in that project fails the first bucket.
+* **The copy between buckets** was compared object by object: the same 18059 objects (18058 DICOM files and the
+  manifest), 35,687,941,888 bytes, with the same names, MD5s and sizes. The manifest is unchanged, because its
+  paths are relative.
+* **In IDC v26:** 22 series, 18,058 instances, 35.68 GB. The two Spatial Registration objects downloaded from
+  IDC are byte-identical to the local files.
 
 ```
-gcloud storage objects list "gs://visible-human-derived-review/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
-.venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom gs://visible-human-derived-review \
+B=gs://<staging bucket>
+gcloud storage objects list "$B/**" --format="value(name,md5_hash)" > work/submitter_bucket_md5.txt
+.venv/bin/python -I scripts/47_submitter_manifest.py work/ctdicom work/xcdicom $B \
     work/submitter/vhp_wholebody_volumes-v26.csv --bucket-md5 work/submitter_bucket_md5.txt
-gcloud storage cp work/submitter/vhp_wholebody_volumes-v26.csv gs://visible-human-derived-review/
+gcloud storage cp work/submitter/vhp_wholebody_volumes-v26.csv $B/
 ```
 
 # Review copy in Google Cloud (2026-12)
 
-All 22 final series are in a Google Cloud Healthcare DICOM store for review, 35.7 GB: CT 1001–1004 and colour
-1101–1107 of both subjects, from the final regeneration (commit `73d0131`, "Final regeneration" above). They
-replaced the 16 series first staged on 2026-12-01 from the files written before it; the UIDs are the same. The
-copy is for review, not the release, which will be on Zenodo and in IDC.
+Before the submission, the 22 final series were put in a temporary Google Cloud Healthcare DICOM store, so that
+reviewers could open them in OHIF without downloading 35.7 GB. IDC's own viewers also read from Google Healthcare
+DICOM stores, so the copy showed the series as IDC would serve them; that is how the metadata limit for the
+Enhanced CT was found ("Enhanced CT and Google's DICOMweb metadata limit"). The copy served only the review. It
+is temporary and is being removed; the released data are in IDC (README, "Download"). Its resource names and
+addresses are therefore not given here.
 
-* **Enhanced CT replaced (2026-12-02):** the four Enhanced CT series (1002, 1004) are the files of `e43bd2a`,
-  with new UIDs.
-* **How:** each was uploaded over its old file in the bucket and imported. The old series was then deleted from
-  the store by DICOMweb DELETE.
-* **Why:** "Enhanced CT and Google's DICOMweb metadata limit".
+## How it was set up
 
-## Where the data are
-
-Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
-
-| What | Location | Who can read it |
-|---|---|---|
-| Public DICOMweb root (read-only proxy) | https://us-central1-idc-external-031.cloudfunctions.net/visible_human_derived_proxy | Anyone, no sign-in |
-| DICOM store | `projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12` | Any signed-in Google account (`allAuthenticatedUsers` has `roles/healthcare.dicomViewer`) |
-| The store's own DICOMweb root | https://healthcare.googleapis.com/v1/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/dicomWeb | Same as the store, with a Google access token |
-| OHIF, one link per study | `https://viewers-sandbox-gha-testing.web.app/projects/idc-external-031/locations/us-central1/datasets/visible-human-derived/dicomStores/review-2026-12/study/<StudyInstanceUID>` | Any Google sign-in |
-| Staging bucket, the files the store was imported from | `gs://visible-human-derived-review`: `ct/<SUBJ>/<coarse\|fine>/<sf\|mf>/`, `xc/<SUBJ>/<sf\|mf\|sf_aligned\|mf_aligned\|sf_shifted\|mf_shifted\|reg>/` | Members of `idc-external-031`, and reviewers given `roles/storage.objectViewer` (one since 2026-12-02) |
-| Review page | https://claude.ai/artifact/MtDrf21eU6eSUDomz29dRd (source `review/index.html`) | Anyone with the link |
-
-* **Studies:** the series are in the IDC studies of their sources. The store holds only the derived series.
+* **Files:** uploaded to a Cloud Storage bucket with `review/upload_import.sh`, one object per file, in the
+  layout `ct/<SUBJ>/<coarse|fine>/<sf|mf>/` and `xc/<SUBJ>/<sf|mf|sf_aligned|mf_aligned|sf_shifted|mf_shifted|reg>/`.
+  The same bucket was then the staging for the IDC submission (above).
+* **DICOM store:** a Google Cloud Healthcare DICOM store, filled by importing each folder from the bucket; the
+  store's Healthcare service agent was given read access to the bucket. The store held only the derived series,
+  in the IDC studies of their sources:
   * VHP-F CT `1.3.6.1.4.1.5962.1.2.370.1672334394.26545`;
   * VHP-M CT `1.3.6.1.4.1.5962.1.2.32.1672334394.26545`;
   * VHP-F colour `1.3.6.1.4.1.5962.1.2.0.1677425356.1733`;
   * VHP-M colour `1.3.6.1.4.1.5962.1.2.0.1672334394.26545`.
-* **The proxy:** [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy), a Cloud Run
-  function. It forwards GET and HEAD with CORS, refuses writes, and runs as a service account that can only read
-  this store.
+* **Access:** `roles/healthcare.dicomViewer` for `allAuthenticatedUsers`, so any signed-in Google account could
+  read the store, through its own DICOMweb endpoint with an access token, or in OHIF.
+* **Public read-only proxy:** [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy), a
+  Cloud Run function that forwards GET and HEAD with CORS, refuses writes, and runs as a service account that can
+  only read this store. It made the store readable as a DICOMweb root with no sign-in, for scripts and for 3D
+  Slicer. Its timeout was raised from 300 s to 3600 s, the Cloud Run maximum, because a whole fine series takes
+  about 15 minutes (below). Anyone with its URL could read the store, and the project paid the egress.
+* **OHIF links:** one per study, in an OHIF deployment that opens a study straight from a Google Healthcare
+  store.
+* **Review page:** a web page for the reviewers, published as a Claude artifact. It had a map of the four volumes
+  at true length (CT pieces and cryosection segments), one card per study with its series and their status and
+  the OHIF link, the choices made before release, a summary of the methods with figures, the validation results,
+  the DICOMweb root with example code, and how to download the files.
+* **Updates:** the UIDs are deterministic and the store keeps instances by UID, so a regenerated series was
+  uploaded over its files in the bucket, the old series was deleted from the store by DICOMweb DELETE, and the
+  folder was imported again. This was done for the final regeneration (2026-12-02), and again for the four
+  Enhanced CT files of `e43bd2a`, which have new UIDs.
+* **Throughput:** upload at 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files; the
+  whole upload and import took about 70 minutes.
 
-## Checks (2026-12-01)
+## Checks (2026-12-01 and -02)
 
-* **Completeness, through the proxy:**
-  * every single-frame series has its full instance count: 1734 (VHP-F CT), 1877 (VHP-M CT), 1730 (VHP-F colour),
-    1878 (VHP-M colour);
-  * every multi-frame series is one instance with that many frames.
-* **The proxy:** its smoke test passes. Metadata and the Part-10 file of an instance are byte-identical to what
-  the store returns, and writes and paths outside the store are refused.
-* **Frames:** frame 900 of VHP-M 1004 (fine Enhanced CT) and of VHP-M 1104 (realigned colour) each come back in
-  under 1 s, at 929 × 984 × 2 and 680 × 405 × 3 bytes plus the multipart framing.
-* **Access:** a service account from another project, with no role on `idc-external-031`, reads the store
+* **Completeness, through the proxy:** the store held exactly the 22 series, with every instance and frame:
+  1734 (VHP-F CT), 1877 (VHP-M CT), 1730 (VHP-F colour) and 1878 (VHP-M colour) instances per single-frame
+  series, and as many frames in each multi-frame instance. All were stamped with the commit that wrote them.
+* **Against the local files:** every bucket folder was identical in object count and bytes, with no extra
+  objects.
+* **The proxy:** its smoke test passed. Metadata and the Part-10 file of an instance were byte-identical to what
+  the store returned, and writes and paths outside the store were refused.
+* **Access:** a service account from another project, with no role in the store's project, read the store
   directly.
-* **OHIF (2026-12-02):**
-  * The first look flagged the Enhanced CT series 1002/1004 as having no frame positions. The store's metadata
-    lacked their per-frame groups ("Enhanced CT and Google's DICOMweb metadata limit").
-  * The replaced files are returned with them.
-  * The rest of the OHIF review, including MPR, is pending.
+* **Frames:** frame 900 of VHP-M 1004 (fine Enhanced CT) and of VHP-M 1104 (realigned colour) each came back in
+  under 1 s, at 929 × 984 × 2 and 680 × 405 × 3 bytes plus the multipart framing.
+* **OHIF:** the first look flagged the Enhanced CT series 1002/1004 as having no frame positions, because the
+  store's metadata lacked their per-frame groups ("Enhanced CT and Google's DICOMweb metadata limit"). The
+  replaced files were returned with them.
 
 ## Retrieval speed
 
-* **Whole series:** a whole-series retrieval runs at about 4 MB/s. VHP-M 1001 (1.09 GB) took 263 s through the
-  proxy. A 30 s sample from the store directly, with a token, was no faster (0.95 MB/s), so the limit is the
-  Healthcare API's series retrieval, not the proxy.
-* **Timeout:** a fine series or a fine multi-frame file (3.4 GB) therefore takes about 15 minutes. The proxy's
-  timeout was raised from 300 s to 3600 s, the Cloud Run maximum, so such requests are not cut off.
+* **Whole series:** about 4 MB/s. VHP-M 1001 (1.09 GB) took 263 s through the proxy. A 30 s sample from the store
+  directly, with a token, was no faster (0.95 MB/s), so the limit is the Healthcare API's series retrieval, not
+  the proxy.
+* **So:** a fine series or a fine multi-frame file (3.4 GB) takes about 15 minutes, hence the proxy timeout.
 * **Frames:** one at a time, as OHIF requests them, they are fast (above).
 
 ## Viewers
@@ -1223,33 +1296,77 @@ Everything is in Google Cloud project `idc-external-031`, region `us-central1`.
 * **OHIF** reads the store directly and shows every series, colour and multi-frame included. It reads frame
   positions from the store's metadata, so an Enhanced CT shows as a volume only if its per-frame groups are under
   Google's ~1 MiB metadata limit.
-* **SlicerRAD-IDC** cannot show these series:
+* **SlicerRAD-IDC** could not show these series from the review copy:
   * it reads image series only from IDC's S3 buckets, and its `?dicomweb=` parameter adds only SEGs;
   * it has no RGB volume path;
   * it holds the whole volume as a float32 GPU texture: 2.2 GB for the coarse CT, 6.9 GB for the fine, against
     its own budget of 0.75 GB.
 
-  Its links on the review page open the IDC source CT of each study instead.
+  Its links on the review page opened the IDC source CT of each study instead.
 
 ## Reproduce
 
+With your own project, region, bucket, Healthcare dataset and store names:
 ```
-P=idc-external-031; L=us-central1
-STORE=projects/$P/locations/$L/datasets/visible-human-derived/dicomStores/review-2026-12
-gcloud storage buckets create gs://visible-human-derived-review --project $P --location $L --uniform-bucket-level-access
-gcloud healthcare datasets create visible-human-derived --project $P --location $L
-gcloud healthcare dicom-stores create review-2026-12 --dataset visible-human-derived --project $P --location $L
-gcloud storage buckets add-iam-policy-binding gs://visible-human-derived-review --role roles/storage.objectViewer \
+P=<project>; L=<region>; B=gs://<bucket>; D=<dataset>; S=<store>
+gcloud storage buckets create $B --project $P --location $L --uniform-bucket-level-access
+gcloud healthcare datasets create $D --project $P --location $L
+gcloud healthcare dicom-stores create $S --dataset $D --project $P --location $L
+gcloud storage buckets add-iam-policy-binding $B --role roles/storage.objectViewer \
     --member serviceAccount:service-$(gcloud projects describe $P --format='value(projectNumber)')@gcp-sa-healthcare.iam.gserviceaccount.com
 for s in VHP-F VHP-M; do                       # upload each folder, then import it into the store
-  review/upload_import.sh work/ctdicom/$s/coarse/sf:ct/$s/coarse work/ctdicom/$s/coarse/mf:ct/$s/coarse \
+  BUCKET=$B STORE=$S DATASET=$D PROJECT=$P LOCATION=$L review/upload_import.sh \
+    work/ctdicom/$s/coarse/sf:ct/$s/coarse work/ctdicom/$s/coarse/mf:ct/$s/coarse \
     work/ctdicom/$s/fine/sf:ct/$s/fine work/ctdicom/$s/fine/mf:ct/$s/fine \
-    work/xcdicom/$s/sf:xc/$s work/xcdicom/$s/mf:xc/$s work/xcdicom/$s/sf_aligned:xc/$s work/xcdicom/$s/mf_aligned:xc/$s
+    work/xcdicom/$s/sf:xc/$s work/xcdicom/$s/mf:xc/$s work/xcdicom/$s/sf_aligned:xc/$s work/xcdicom/$s/mf_aligned:xc/$s \
+    work/xcdicom/$s/sf_shifted:xc/$s work/xcdicom/$s/mf_shifted:xc/$s work/xcdicom/$s/reg:xc/$s
 done
-~/github/gcp-dicomweb-proxy/deploy.sh $P visible_human_derived_proxy $STORE   # public, read-only
-gcloud run services update visible-human-derived-proxy --region $L --project $P --timeout 3600
-gcloud healthcare dicom-stores add-iam-policy-binding review-2026-12 --dataset visible-human-derived \
+gcp-dicomweb-proxy/deploy.sh $P <function> projects/$P/locations/$L/datasets/$D/dicomStores/$S   # public, read-only
+gcloud run services update <service> --region $L --project $P --timeout 3600   # deploy.sh sets 300 s
+gcloud healthcare dicom-stores add-iam-policy-binding $S --dataset $D \
     --location $L --project $P --member allAuthenticatedUsers --role roles/healthcare.dicomViewer
 ```
-Upload ran at 4–8 MB/s for the single-frame folders and about 15 MB/s for the multi-frame files; the whole
-upload and import took about 70 minutes.
+To remove it: delete the proxy function and its service account, the Healthcare dataset (with the store), and
+the bucket.
+
+# Prior work
+
+Earlier work this repository builds on, or checks itself against:
+
+* **The Visible Human Project** of the U.S. National Library of Medicine:
+  https://www.nlm.nih.gov/research/visible/visible_human.html. The original files are at
+  https://data.lhncbc.nlm.nih.gov/public/Visible-Human/.
+* **Spitzer V, Ackerman MJ, Scherzinger AL, Whitlock D.** The Visible Human Male: a technical report.
+  *J Am Med Inform Assoc* 3(2):118–130, 1996. [doi:10.1136/jamia.1996.96236280](https://doi.org/10.1136/jamia.1996.96236280).
+  It describes the acquisition: blocks, kerf-loss placeholders, and the numbering by which CT and anatomic slices
+  correspond. Our CT shift takes its z from that numbering.
+* **The conversion of the originals to DICOM for IDC:**
+  https://github.com/ImagingDataCommons/NLM-Visible-Human-Project-DICOM-Conversion. It records the decisions
+  behind the IDC series our data are derived from; see PLAN.md, "Review of the IDC conversion notes".
+* **University of Denver musculoskeletal models** (Andreassen et al. 2023, above). Their aligned VHP-F
+  cryosection stack supplies two block transforms of our realigned colour series.
+* **BoneHub, visible-human-3d-models**, https://huggingface.co/datasets/BoneHub/visible-human-3d-models
+  ([doi:10.57967/hf/10464](https://doi.org/10.57967/hf/10464)), CC BY 4.0: bone labels on the DU aligned CT,
+  used in "Per-bone labelmaps from BoneHub" above. Not part of the released dataset.
+* **VOXEL-MAN, Segmented Internal Organs of the Visible Human Male**, Höhne et al.:
+  [doi:10.5281/zenodo.15882019](https://doi.org/10.5281/zenodo.15882019), CC BY 4.0.
+  * More than 200 labelled objects of the torso, 1 mm isotropic, NLM mm 1256–2029.
+  * The VHP-M cryosections were downscaled and aligned to the frozen CT, so this is earlier cryosection-to-CT
+    alignment.
+  * Described in Höhne KH et al., *Methods Inf Med* 40(2):83–89, 2001,
+    [doi:10.1055/s-0038-1634481](https://doi.org/10.1055/s-0038-1634481), and Pommert A et al., *Med Image
+    Anal* 5(3):221–228, 2001, [doi:10.1016/S1361-8415(01)00044-5](https://doi.org/10.1016/S1361-8415(01)00044-5).
+  * Converting it to DICOM is a future item (PLAN.md).
+* **Thoma GR, Long LR.** Compressing and transmitting Visible Human images. *IEEE MultiMedia* 4(2):36–45, 1997.
+  [doi:10.1109/93.591160](https://doi.org/10.1109/93.591160). Lossless compression of the colour images gives
+  about 2:1. Cited by the IDC conversion notes.
+* **Tools:**
+  * [dicom3tools](https://www.dclunie.com/dicom3tools.html) (dciodvfy, dcentvfy);
+  * [pydicom](https://github.com/pydicom/pydicom), [highdicom](https://github.com/ImagingDataCommons/highdicom),
+    [SimpleITK](https://simpleitk.org);
+  * [3D Slicer](https://www.slicer.org), with the [slicer-skill](https://github.com/pieper/slicer-skill) MCP
+    server;
+  * [gcp-dicomweb-proxy](https://github.com/ImagingDataCommons/gcp-dicomweb-proxy) for the review copy before
+    release.
+  * The DCMTK/dcmqi defect with BINARY segmentation frames that start mid-byte is
+    [dcmqi issue 341](https://github.com/QIICR/dcmqi/issues/341).
