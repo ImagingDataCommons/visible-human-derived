@@ -314,7 +314,7 @@ updated, what was checked, the retrieval speed and the viewer findings, with pla
 * **No resource names or addresses in the text (user, 2026-12-23):** the copy served its purpose and will be
   removed, and its locations, which only the authors could use, would confuse readers. The same holds for the
   staging buckets of the IDC submission. `review/upload_import.sh` takes the bucket and store as parameters.
-* **For the teardown,** the names and the commands are in the git history: `git show 42778c7:PLAN.md`, "Review
+* **For the teardown,** the names and the commands are in the git history: `git show 585f0b0:PLAN.md`, "Review
   staging", "Where everything is" and "To remove it all". Remove the proxy, its service account, the Healthcare
   dataset, the first staging bucket and the review page. IDC's staging bucket is IDC's to keep or remove.
 * **SlicerRAD-IDC** could not show the series of the review copy; the user decided on 2026-12-01 to make no viewer
